@@ -38,6 +38,8 @@ services:
       MEDIA_WORKERS: "2"
       MAX_PARTICIPANTS: "51" # 50 alunos + professor
       NOVERA_FEED_FILE: /data/feed/novera-feed.json
+      # Site publicado em outro endereço (Vercel): defina CORS_ORIGIN em deploy/.env.
+      CORS_ORIGIN: ${CORS_ORIGIN:-}
     volumes:
       # Pasta (e não o arquivo): editores que salvam criando um arquivo novo continuam funcionando.
       - ./feed:/data/feed:ro

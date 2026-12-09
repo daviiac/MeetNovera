@@ -138,6 +138,8 @@ Ao terminar, abra `https://aulas.seudominio.com.br`. O cadeado do HTTPS aparece 
    - teste o quadro e a mão levantada.
 3. **Antes da primeira turma cheia**, faça um ensaio com mais pessoas (veja *Capacidade* abaixo).
 
+> **Site na Vercel (opcional):** este servidor já entrega o site. Se preferir publicar as páginas na Vercel, siga o [guia 07](07-site-na-vercel.md) depois deste passo.
+
 ---
 
 ## Dia a dia

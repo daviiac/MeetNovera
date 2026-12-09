@@ -19,6 +19,7 @@ Turmas de até **50 alunos simultâneos**. Roda **sem nenhuma assinatura e sem A
 | [04 · Identidade visual](docs/04-identidade-visual.md) | Paleta extraída do logotipo, contraste, tipografia, uso da marca |
 | [05 · Suposições e pendências](docs/05-suposicoes-e-pendencias.md) | Decisões do cliente, o que ainda precisa de confirmação e o estado de cada funcionalidade |
 | [06 · Instalação na Oracle](docs/06-implantacao-oracle.md) | Passo a passo para colocar no ar de graça, editar eventos, atualizar e fazer cópias de segurança |
+| [07 · Site na Vercel](docs/07-site-na-vercel.md) | Publicar as páginas do site na Vercel, ligadas ao servidor das aulas na Oracle |
 
 ## Colocar no ar (servidor gratuito)
 
@@ -30,6 +31,8 @@ Siga o [guia de instalação na Oracle](docs/06-implantacao-oracle.md). Em resum
 ```bash
 sudo bash deploy/install.sh aulas.seudominio.com.br
 ```
+
+Para publicar as páginas do site na Vercel (o servidor das aulas continua na Oracle), siga o [guia da Vercel](docs/07-site-na-vercel.md).
 
 ## Rodar no computador (desenvolvimento)
 
@@ -118,6 +121,7 @@ tools/brand/         Geração dos arquivos do logotipo (claro, escuro, emblema,
 | 12 | Cancelamento de ruído | 🟡 Nível do navegador; reforço gratuito descrito na arquitetura |
 | 13 | Até 50 alunos simultâneos | 🟡 Limite, grade paginada e simulcast prontos; falta ensaio com carga |
 | — | Instalação gratuita na Oracle | 🟡 Pacote e guia prontos; ainda não executados num servidor real |
+| — | Site na Vercel ligado ao servidor da Oracle | 🟡 Configuração e guia prontos, testados no computador; publicação feita pela equipe |
 | 7–9, 11, 14 | Grupos e breakouts, chat e atividades, enquetes, perguntas e tarefas, transcrição, fundos temáticos | 📐 Arquitetura e modelo definidos; implementação nas próximas fases |
 | 10 | Gravação de vídeo | ⛔ Fora do escopo (decisão do cliente) |
 

@@ -45,6 +45,8 @@ SESSION_SECRET=$(openssl rand -hex 32)
 POSTGRES_PASSWORD=$(openssl rand -hex 24)
 # Voz e vídeo usam o IP do domínio. Só defina se o servidor tiver outro IP público.
 # MEDIA_ANNOUNCED_IP=
+# Site publicado na Vercel: o endereço dele (vários? separe por vírgula). Guia: docs/07-site-na-vercel.md
+# CORS_ORIGIN=https://meetnovera.vercel.app
 EOF
   umask 022
 else

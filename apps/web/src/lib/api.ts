@@ -7,6 +7,7 @@ import type {
   NoveraFeed,
   RoomInfoResponse,
 } from '@novera/shared';
+import { serverUrl } from './server-url';
 
 export class ApiRequestError extends Error {
   constructor(
@@ -21,9 +22,11 @@ export class ApiRequestError extends Error {
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
   let res: Response;
   try {
-    res = await fetch(path, {
+    res = await fetch(serverUrl(path), {
       ...init,
-      headers: { 'content-type': 'application/json', ...init?.headers },
+      // Só pedidos com corpo levam content-type: assim as consultas (GET) não exigem a
+      // checagem extra do navegador quando o servidor fica em outro endereço (site na Vercel).
+      headers: init?.body ? { 'content-type': 'application/json', ...init.headers } : init?.headers,
     });
   } catch {
     throw new ApiRequestError(0, 'INTERNAL', 'Sem conexão com o servidor. Verifique sua internet.');

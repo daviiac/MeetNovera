@@ -2,6 +2,7 @@ import { createContext, useContext, useEffect, useRef, useState, type ReactNode 
 import { io, type Socket } from 'socket.io-client';
 import type { Ack, AckResult, ClientToServerEvents, ServerToClientEvents, StageMode } from '@novera/shared';
 import { toast } from '../../components/Toaster';
+import { SERVER_ORIGIN } from '../../lib/server-url';
 import { BoardModel } from '../whiteboard/boardModel';
 import { useRoomStore } from './roomStore';
 
@@ -88,7 +89,8 @@ interface RoomConnectionProps {
 /** Abre o canal de aplicação e espelha os eventos no store e no quadro. */
 export function RoomConnection({ sessionToken, onEnded, children }: RoomConnectionProps) {
   const [value] = useState<RoomContextValue>(() => {
-    const socket: RoomSocket = io({
+    // Sem endereço próprio, conecta no mesmo endereço do site.
+    const socket: RoomSocket = io(SERVER_ORIGIN || undefined, {
       path: '/socket.io',
       transports: ['websocket'],
       auth: { token: sessionToken },

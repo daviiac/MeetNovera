@@ -5,7 +5,8 @@ export interface AppConfig {
   port: number;
   host: string;
   sessionSecret: string;
-  corsOrigin: string | false;
+  /** Endereços do site quando ele fica em outro domínio (por exemplo, na Vercel). */
+  corsOrigin: string[] | false;
   maxParticipants: number;
   reconnectGraceMs: number;
   /** Voz e vídeo pelo SFU próprio (mediasoup), dentro deste servidor. */
@@ -46,7 +47,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
     port: Number(env.API_PORT ?? (isProduction ? env.PORT : undefined) ?? 4000),
     host: env.HOST ?? '0.0.0.0',
     sessionSecret,
-    corsOrigin: env.CORS_ORIGIN?.trim() || false,
+    corsOrigin: parseCorsOrigins(env.CORS_ORIGIN),
     maxParticipants: Math.min(Number(env.MAX_PARTICIPANTS ?? MAX_PARTICIPANTS), MAX_PARTICIPANTS),
     reconnectGraceMs: Number(env.RECONNECT_GRACE_MS ?? RECONNECT_GRACE_MS),
     media: {
@@ -64,4 +65,26 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
     noveraFeedFile: env.NOVERA_FEED_FILE?.trim() || null,
     isProduction,
   };
+}
+
+/**
+ * CORS_ORIGIN: endereço(s) do site, separados por vírgula, como "https://meetnovera.vercel.app".
+ * Aceita barra no final (o navegador compara só a origem). Endereço inválido impede o servidor
+ * de subir com uma mensagem clara, em vez de bloquear o site em silêncio.
+ */
+export function parseCorsOrigins(raw: string | undefined): string[] | false {
+  const values = (raw ?? '').split(',').map((v) => v.trim()).filter(Boolean);
+  if (values.length === 0) return false;
+  return values.map((value) => {
+    let url: URL | null = null;
+    try {
+      url = new URL(value);
+    } catch {
+      // tratado abaixo
+    }
+    if (!url || (url.protocol !== 'https:' && url.protocol !== 'http:')) {
+      throw new Error('CORS_ORIGIN: "' + value + '" não é um endereço de site. Use o endereço completo, por exemplo https://meetnovera.vercel.app');
+    }
+    return url.origin;
+  });
 }

@@ -26,7 +26,9 @@ export async function buildApp(config: AppConfig, overrides: AppOverrides = {}) 
   const app = Fastify({ logger: { level: config.isProduction ? 'info' : 'warn' }, bodyLimit: 32 * 1024 });
   const log = (message: string, error?: unknown) => app.log.error({ err: error }, message);
 
-  if (config.corsOrigin) await app.register(cors, { origin: config.corsOrigin });
+  // Site em outro endereço (Vercel): libera só os endereços em CORS_ORIGIN; a checagem
+  // do navegador fica guardada por 10 minutos para não repetir a cada pedido.
+  if (config.corsOrigin) await app.register(cors, { origin: config.corsOrigin, maxAge: 600 });
 
   const repo: RoomRepository =
     overrides.repo ??
