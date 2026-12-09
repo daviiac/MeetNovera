@@ -44,6 +44,13 @@ export const feedImageUrl = (image: string) => `/api/novera/feed/imagens/${encod
 export const feedImageSrc = (image: string, serverOrigin = '') =>
   image.startsWith('https://') ? image : `${serverOrigin}${feedImageUrl(image)}`;
 
+/** Bucket público do Storage da Supabase onde a equipe guarda as artes dos eventos. */
+export const FEED_IMAGES_BUCKET = 'eventos';
+
+/** Endereço público dos arquivos do bucket de artes (null fora da Supabase). */
+export const storageImagesBase = (supabaseUrl: string | null) =>
+  supabaseUrl ? `${supabaseUrl}/storage/v1/object/public/${FEED_IMAGES_BUCKET}/` : null;
+
 /** Nome de arquivo aceito como arte: sem pastas, só png, jpg ou webp. */
 export const FEED_IMAGE_NAME = /^[A-Za-z0-9][\w-]*\.(png|jpe?g|webp)$/i;
 

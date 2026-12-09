@@ -3,6 +3,8 @@ import { create } from 'zustand';
 import { isFeedItemVisible, type NoveraFeedItem } from '@novera/shared';
 import { api } from '../../lib/api';
 import { preference } from '../../lib/local-store';
+import { supabase, SUPABASE_URL } from '../../lib/supabase';
+import { loadFeedFromSupabase } from './supabase-feed';
 
 const REFRESH_MS = 120_000;
 const VISIBILITY_TICK_MS = 30_000;
@@ -14,9 +16,24 @@ export interface NoveraFeedState {
 }
 
 /**
- * Busca o feed (cacheável na CDN) a cada 2 min e reavalia a visibilidade a cada
- * 30 s. Não usa o relógio de 1 s para não re-renderizar a sala inteira; só as
- * contagens regressivas assinam o relógio fino.
+ * Eventos e comunicados: direto da tabela da Supabase quando o site está ligado a ela;
+ * senão (ou se a Supabase falhar), pelo servidor das aulas.
+ */
+async function fetchFeedItems(): Promise<NoveraFeedItem[]> {
+  if (supabase && SUPABASE_URL) {
+    try {
+      return await loadFeedFromSupabase(supabase, SUPABASE_URL);
+    } catch {
+      /* tabela ainda não criada ou Supabase fora do ar: tenta o servidor das aulas */
+    }
+  }
+  return (await api.getFeed()).items;
+}
+
+/**
+ * Busca o feed a cada 2 min e reavalia a visibilidade a cada 30 s. Não usa o
+ * relógio de 1 s para não re-renderizar a sala inteira; só as contagens
+ * regressivas assinam o relógio fino.
  */
 export function useNoveraFeed(): NoveraFeedState {
   const [items, setItems] = useState<NoveraFeedItem[]>([]);
@@ -25,9 +42,8 @@ export function useNoveraFeed(): NoveraFeedState {
   useEffect(() => {
     let alive = true;
     const load = () =>
-      api
-        .getFeed()
-        .then((feed) => alive && setItems(feed.items))
+      fetchFeedItems()
+        .then((next) => alive && setItems(next))
         .catch(() => {
           /* feed é complementar: falha silenciosa, tenta de novo no próximo ciclo */
         });

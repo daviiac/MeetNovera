@@ -82,7 +82,9 @@ A equipe edita a tabela direto no painel da Supabase, por isso ela e as colunas 
 - `arte` guarda o nome do arquivo no bucket público `eventos` do Storage; o servidor monta o endereço completo.
 
 ### Proteção
-- Todas as tabelas têm **RLS** ligado e nenhuma política: ficam fechadas para a API pública da Supabase. O servidor das aulas conecta como dono das tabelas e o painel continua editando normalmente.
+- Todas as tabelas têm **RLS** ligado. O servidor das aulas conecta como dono das tabelas e o painel continua editando normalmente.
+- `Room`, `Schedule` e `_prisma_migrations` não têm política nem permissão para a API pública da Supabase: ficam fechadas.
+- `eventos_e_comunicados` é a única aberta para o site, só para leitura (`SELECT`) e só nas linhas com `ativo = true` (política `site_le_eventos_ativos`, migração `0002_site_le_eventos`). A chave publicável não grava nem apaga nada.
 - A migração inicial deixa o banco no horário de Brasília, para a equipe digitar datas sem fazer conta de fuso. As colunas são `timestamptz`, então o servidor não depende disso.
 
 ## Formato de um traço (contrato do quadro)

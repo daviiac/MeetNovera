@@ -1,17 +1,12 @@
 import type { PrismaClient, NoveraFeedItem as FeedRow } from '@prisma/client';
-import { feedItemSchema, type NoveraFeedItem } from '@novera/shared';
+import { feedItemSchema, storageImagesBase, type NoveraFeedItem } from '@novera/shared';
 import type { FeedProvider } from './feed-provider';
+
+export { FEED_IMAGES_BUCKET, storageImagesBase } from '@novera/shared';
 
 type Log = (message: string, error?: unknown) => void;
 
 const KIND = { EVENT: 'event', ANNOUNCEMENT: 'announcement', NEWS: 'news' } as const;
-
-/** Bucket público do Storage da Supabase onde a equipe guarda as artes dos eventos. */
-export const FEED_IMAGES_BUCKET = 'eventos';
-
-/** Endereço público dos arquivos do bucket de artes (null fora da Supabase). */
-export const storageImagesBase = (supabaseUrl: string | null) =>
-  supabaseUrl ? `${supabaseUrl}/storage/v1/object/public/${FEED_IMAGES_BUCKET}/` : null;
 
 /**
  * Converte uma linha da tabela "eventos_e_comunicados" no formato do feed.

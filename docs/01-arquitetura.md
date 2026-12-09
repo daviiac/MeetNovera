@@ -150,7 +150,9 @@ Filtros pagos (como o Krisp) ficam de fora.
 - "Interativo" significa uma camada leve de partículas (canvas) **apenas no fundo e nas margens**, nunca sobre vídeo ou quadro. Ela é desativada com `prefers-reduced-motion` e em dispositivos fracos.
 
 ### Eventos e comunicados Novera
-O servidor aceita estas fontes, nesta ordem:
+**No site (Vercel):** quando `NEXT_PUBLIC_SUPABASE_URL` e `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` estão definidas, o navegador lê a tabela `eventos_e_comunicados` direto da Supabase (`@supabase/supabase-js`, sem login e sem guardar sessão), a cada 2 minutos. Assim as bordas funcionam mesmo sem o servidor das aulas. A chave publicável só lê as linhas ativas dessa tabela (permissão `SELECT` e política de RLS da migração `0002_site_le_eventos`); salas e agenda continuam fechadas. Se a Supabase falhar, o site pede ao servidor das aulas.
+
+**No servidor das aulas**, estas fontes, nesta ordem:
 1. **API do CMS Novera** (`NOVERA_FEED_URL`), com cache de 60 s.
 2. **Tabela `eventos_e_comunicados` na Supabase**, editada pela equipe no painel (Table Editor), com cache de 60 s. A coluna `arte` guarda o nome do arquivo no bucket público `eventos` do Storage, e o servidor monta o endereço completo. Linhas inválidas ficam de fora e vão para o log; se o banco falhar, a última versão válida continua no ar.
 3. **Arquivo JSON** (`NOVERA_FEED_FILE`), para instalações sem banco.
@@ -165,6 +167,7 @@ flowchart LR
   C --> A[app Node.js :4000<br/>com SFU mediasoup]
   U <-- "voz e vídeo UDP/TCP 7882–7883" --> A
   A -- "Session pooler (TLS)" --> P[(Supabase PostgreSQL)]
+  U -- "eventos e comunicados (chave publicável, só leitura)" --> P
   U -- "artes dos eventos" --> S[Supabase Storage]
 ```
 

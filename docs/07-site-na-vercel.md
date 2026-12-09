@@ -27,6 +27,8 @@ Clique em **Deploy**. Em cerca de 1 minuto, o site está no ar.
 
 Enquanto o servidor das aulas não estiver ligado (passo 4), as páginas abrem normalmente, e criar ou entrar numa sala mostra "O servidor das aulas ainda não está no ar".
 
+Para os eventos e comunicados virem da Supabase, crie também as variáveis `NEXT_PUBLIC_SUPABASE_URL` e `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` ([guia 06](06-banco-na-supabase.md), passo 5).
+
 ## Passo 3 · Anotar o endereço do site
 
 Abra **Domains** no projeto da Vercel e anote o endereço principal, o que **não** tem `-git-` nem letras sorteadas no nome (por exemplo `https://meet-novera.vercel.app`).
@@ -79,5 +81,6 @@ O IP da máquina entra depois, no [guia 08](08-servidor-na-oracle.md), passo 4.
 | Criar sala mostra "O servidor das aulas ainda não está no ar" | Falta o passo 4, ou o valor de `VITE_SERVER_URL` é o endereço do próprio site. Corrija e clique em **Redeploy** |
 | A publicação falha com "precisa começar com https://" | Corrija o valor de `VITE_SERVER_URL` (passo 4) |
 | O site abre, mas criar sala mostra "Sem conexão com o servidor" | Confira se `https://aulas.seudominio.com.br/api/health` responde e se o endereço na barra do navegador é o mesmo informado na instalação do servidor (`SITE_URL`) |
-| As bordas de eventos ficam vazias | Mesma causa da linha de cima, ou nenhum item ativo na tabela da Supabase ([guia 06](06-banco-na-supabase.md#editar-eventos-e-comunicados)) |
+| As bordas de eventos ficam vazias | Confira as variáveis `NEXT_PUBLIC_SUPABASE_URL` e `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` e se as tabelas já foram criadas ([guia 06](06-banco-na-supabase.md), passos 4 e 5), ou se há item ativo na tabela |
+| A publicação falha com "é a chave secreta" | Troque `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` pela chave publicável (`sb_publishable_...`) e clique em **Redeploy** |
 | Uma prévia da Vercel (endereço com `-git-` no nome) não cria salas | Normal: só o endereço principal é liberado no servidor. Use o endereço principal |

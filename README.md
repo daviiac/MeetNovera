@@ -30,7 +30,7 @@ Onde fica cada parte:
 ## Colocar no ar
 
 Siga os guias nesta ordem:
-1. [Supabase](docs/06-banco-na-supabase.md): crie o projeto, o bucket `eventos` com as artes e copie a connection string.
+1. [Supabase](docs/06-banco-na-supabase.md): crie o projeto e o bucket `eventos` com as artes, crie as tabelas com `npm run supabase:tabelas` e ligue o site com `NEXT_PUBLIC_SUPABASE_URL` e `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`.
 2. [Vercel](docs/07-site-na-vercel.md): importe o repositório e publique. Quando tiver o endereço do servidor das aulas, defina `VITE_SERVER_URL` e clique em **Redeploy**.
 3. [Oracle](docs/08-servidor-na-oracle.md): crie a máquina gratuita, aponte um subdomínio para ela e, dentro do servidor, rode:
 
