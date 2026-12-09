@@ -1,0 +1,229 @@
+.page {
+  min-height: 100%;
+  background:
+    radial-gradient(1200px 600px at 85% -10%, rgb(180 156 238 / 0.35), transparent 60%),
+    radial-gradient(900px 500px at -10% 110%, rgb(196 107 220 / 0.18), transparent 60%),
+    var(--surface-0);
+  color: var(--text-1);
+  display: flex;
+  flex-direction: column;
+}
+
+.header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 24px clamp(16px, 5vw, 64px);
+}
+.header img {
+  height: 44px;
+  width: auto;
+}
+.tagline {
+  color: var(--text-2);
+}
+
+.main {
+  flex: 1;
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(320px, 0.85fr);
+  gap: clamp(24px, 5vw, 72px);
+  align-items: start;
+  padding: clamp(16px, 4vw, 48px) clamp(16px, 5vw, 64px) 48px;
+  max-width: 1280px;
+  width: 100%;
+  margin: 0 auto;
+}
+
+.hero {
+  padding-top: clamp(8px, 4vh, 48px);
+}
+.kicker {
+  color: var(--accent-text);
+  margin: 0 0 14px;
+}
+.title {
+  font-size: clamp(36px, 5.2vw, 64px);
+  font-weight: 800;
+  font-stretch: 112%;
+  letter-spacing: -0.01em;
+  max-width: 12ch;
+}
+.swoosh {
+  display: block;
+  width: min(420px, 80%);
+  height: auto;
+  margin: 14px 0 18px;
+}
+.lead {
+  font-size: 18px;
+  color: var(--text-2);
+  max-width: 46ch;
+  margin: 0 0 28px;
+}
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.codeForm {
+  margin-top: 36px;
+  padding-top: 24px;
+  border-top: 1px solid var(--border);
+  max-width: 440px;
+}
+.codeLabel {
+  display: block;
+  font-weight: 600;
+  margin-bottom: 8px;
+}
+.codeRow {
+  display: flex;
+  gap: 8px;
+}
+.codeInput {
+  flex: 1;
+  min-width: 0;
+  height: 44px;
+  padding: 0 14px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border-strong);
+  background: var(--surface-1);
+  font-family: var(--font-display);
+  font-size: 17px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+.codeInput::placeholder {
+  color: var(--text-3);
+  letter-spacing: 0.12em;
+}
+.codeError {
+  color: var(--danger-text);
+  font-size: 14px;
+  margin: 8px 0 0;
+}
+
+.side {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.card {
+  background: var(--surface-1);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  padding: 22px;
+  box-shadow: 0 1px 2px rgb(29 10 55 / 0.04), 0 12px 32px -18px rgb(29 10 55 / 0.25);
+}
+.cardTitle {
+  font-size: 19px;
+  font-weight: 700;
+  margin-bottom: 12px;
+}
+.cardActions {
+  display: flex;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 16px;
+}
+.muted {
+  color: var(--text-2);
+  font-size: 14px;
+  margin: 0;
+}
+.success {
+  border-color: rgb(87 40 165 / 0.35);
+  background: linear-gradient(180deg, var(--nv-violet-50), #fff 60%);
+}
+.successKicker {
+  color: var(--nv-success-600);
+  margin: 0 0 8px;
+}
+.inviteHint {
+  color: var(--text-2);
+  font-size: 14px;
+  margin: 14px 0 10px;
+}
+
+.list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+}
+.listItem {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 0;
+  border-top: 1px solid var(--border);
+}
+.listItem:first-child {
+  border-top: 0;
+  padding-top: 0;
+}
+.listText {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.listText strong {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.listActions {
+  display: flex;
+  gap: 4px;
+  flex: none;
+}
+
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  flex: 1;
+  min-width: 0;
+}
+.field span {
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--text-2);
+}
+.field input,
+.field select {
+  height: 42px;
+  padding: 0 12px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border-strong);
+  background: var(--surface-1);
+}
+.fieldRow {
+  display: flex;
+  gap: 12px;
+}
+.hint {
+  font-size: 13px;
+  color: var(--text-3);
+  margin: -4px 0 0;
+}
+
+@media (max-width: 860px) {
+  .main {
+    grid-template-columns: 1fr;
+  }
+  .actions > * {
+    flex: 1 1 200px;
+  }
+}

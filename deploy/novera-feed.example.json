@@ -1,0 +1,51 @@
+{
+  "items": [
+    {
+      "id": "evento-desafio-21-dias",
+      "kind": "event",
+      "title": "Desafio dos 21 dias",
+      "summary": "Desafio de inglês · 100% online.",
+      "url": "https://novera.example/eventos/desafio-21-dias",
+      "image": "desafio-21-dias.png",
+      "publishedAt": "2026-12-09T08:00:00-03:00",
+      "priority": 2
+    },
+    {
+      "id": "evento-reserva-antecipada-2027",
+      "kind": "event",
+      "title": "Reserva antecipada 2027",
+      "url": "https://novera.example/eventos/reserva-antecipada-2027",
+      "image": "reserva-antecipada-2027.png",
+      "publishedAt": "2026-12-09T08:01:00-03:00",
+      "priority": 1
+    },
+    {
+      "id": "evento-english-movie-night",
+      "kind": "event",
+      "title": "English Movie Night",
+      "url": "https://novera.example/eventos/english-movie-night",
+      "image": "english-movie-night.png",
+      "publishedAt": "2026-12-09T08:02:00-03:00",
+      "priority": 0
+    },
+    {
+      "id": "comunicado-recesso",
+      "kind": "announcement",
+      "title": "Recesso de fim de ano",
+      "summary": "Sem aulas ao vivo entre 24/12 e 01/01. Os materiais continuam disponíveis.",
+      "url": "https://novera.example/comunicados/recesso",
+      "publishedAt": "2026-12-05T09:00:00-03:00",
+      "expiresAt": "2027-01-02T00:00:00-03:00",
+      "priority": 0
+    },
+    {
+      "id": "novidade-materiais",
+      "kind": "news",
+      "title": "Materiais das aulas em PDF",
+      "summary": "Baixe resumos e listas direto da página da aula.",
+      "url": "https://novera.example/novidades/materiais-pdf",
+      "publishedAt": "2026-12-06T09:00:00-03:00",
+      "priority": 0
+    }
+  ]
+}

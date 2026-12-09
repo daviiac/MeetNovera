@@ -1,0 +1,5 @@
+# Scripts e configs executados no servidor Linux precisam de quebra de linha LF.
+*.sh text eol=lf
+Caddyfile text eol=lf
+*.yml text eol=lf
+*.yaml text eol=lf

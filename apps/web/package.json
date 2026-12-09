@@ -1,0 +1,33 @@
+{
+  "name": "@novera/web",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "App web: início, antessala e sala de aula Novera",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc -p tsconfig.json && vite build",
+    "preview": "vite preview",
+    "typecheck": "tsc -p tsconfig.json",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@fontsource-variable/inter": "^5.1.1",
+    "@fontsource-variable/saira": "^5.1.1",
+    "@novera/shared": "*",
+    "lucide-react": "^0.468.0",
+    "mediasoup-client": "^3.27.0",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1",
+    "react-router-dom": "^6.28.1",
+    "socket.io-client": "^4.8.1",
+    "zustand": "^5.0.2"
+  },
+  "devDependencies": {
+    "@types/react": "^18.3.18",
+    "@types/react-dom": "^18.3.5",
+    "@vitejs/plugin-react": "^4.3.4",
+    "vite": "^6.0.7",
+    "vitest": "^3.0.5"
+  }
+}

@@ -1,0 +1,15 @@
+node_modules/
+dist/
+coverage/
+.env
+.env.*
+!.env.example
+*.log
+.DS_Store
+.vite/
+
+# Produção: dados editáveis do servidor
+deploy/feed/
+
+# Preferências locais do Claude Code (não versionar)
+.claude/settings.local.json

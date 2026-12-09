@@ -1,0 +1,21 @@
+# Um único domínio para tudo, com HTTPS automático e gratuito (Let's Encrypt).
+{$DOMAIN} {
+	encode zstd gzip
+
+	# API e canal de tempo real (inclui a sinalização da voz e do vídeo).
+	# O áudio e o vídeo em si vão direto às portas 7882–7883, fora do Caddy.
+	handle /api/* {
+		reverse_proxy 127.0.0.1:4000
+	}
+	handle /socket.io/* {
+		reverse_proxy 127.0.0.1:4000
+	}
+
+	# App web: arquivos com hash ficam em cache longo; as demais rotas abrem o index.html
+	handle {
+		root * /srv
+		header /assets/* Cache-Control "public, max-age=31536000, immutable"
+		try_files {path} /index.html
+		file_server
+	}
+}

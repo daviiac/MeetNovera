@@ -1,0 +1,17 @@
+# Infra de desenvolvimento: PostgreSQL, como no servidor gratuito da Oracle.
+# A voz e o vídeo não precisam de nada aqui: o servidor da plataforma já traz o SFU (mediasoup).
+# Uso: docker compose up -d   e então, em apps/server/.env:
+#   DATABASE_URL=postgresql://novera:novera@localhost:5432/novera_aulas
+# Produção (Oracle Always Free): veja deploy/ e docs/06-implantacao-oracle.md.
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: novera
+      POSTGRES_PASSWORD: novera
+      POSTGRES_DB: novera_aulas
+    ports: ["5432:5432"]
+    volumes: [pgdata:/var/lib/postgresql/data]
+
+volumes:
+  pgdata:

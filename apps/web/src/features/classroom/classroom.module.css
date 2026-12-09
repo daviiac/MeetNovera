@@ -1,0 +1,399 @@
+/* Layout: [borda] [palco] [painel] [borda] / [dock] */
+.shell {
+  position: fixed;
+  inset: 0;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto auto;
+  grid-template-rows: minmax(0, 1fr) var(--dock-height);
+  background:
+    radial-gradient(1000px 520px at 50% -20%, rgb(114 68 209 / 0.16), transparent 70%),
+    var(--surface-0);
+  color: var(--text-1);
+  overflow: hidden;
+}
+
+.stageArea {
+  position: relative;
+  container: stage / size;
+  grid-row: 1;
+  grid-column: 2;
+  min-width: 0;
+  min-height: 0;
+  padding: 12px;
+  display: flex;
+}
+.stageArea > * {
+  flex: 1;
+  min-width: 0;
+}
+
+.overlay {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  color: var(--text-2);
+}
+.spin {
+  animation: spin 1s linear infinite;
+  color: var(--nv-violet-400);
+}
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+.banner {
+  position: absolute;
+  top: 12px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 14px;
+  border-radius: 999px;
+  background: rgb(242 169 59 / 0.16);
+  border: 1px solid rgb(242 169 59 / 0.4);
+  color: var(--warning-text);
+  font-size: 13px;
+  z-index: 10;
+  flex: none;
+}
+
+/* ---------- Convite (canto inferior esquerdo do palco) ---------- */
+.inviteCard {
+  position: absolute;
+  left: 24px;
+  bottom: 24px;
+  z-index: 30;
+  width: min(420px, calc(100% - 24px));
+  padding: 18px 18px 16px;
+  border-radius: var(--radius-lg);
+  background: var(--surface-1);
+  border: 1px solid var(--border-strong);
+  box-shadow: var(--shadow-lg);
+  animation: invite-in 0.22s var(--ease);
+}
+@keyframes invite-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+.inviteHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin: -4px -6px 6px 0;
+}
+.inviteTitle {
+  font-size: 18px;
+  font-weight: 700;
+}
+.inviteText {
+  color: var(--text-2);
+  font-size: 14px;
+  margin: 0 0 14px;
+}
+.inviteNote {
+  color: var(--text-3);
+  font-size: 12.5px;
+  margin: 12px 0 0;
+}
+.inviteNote strong {
+  color: var(--text-2);
+  font-family: var(--font-display);
+  letter-spacing: 0.1em;
+}
+
+/* ---------- Painel lateral ---------- */
+.panel {
+  grid-row: 1;
+  grid-column: 3;
+  width: var(--panel-width);
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  margin: 12px 12px 12px 0;
+  border-radius: var(--radius-lg);
+  background: var(--surface-1);
+  border: 1px solid var(--border);
+  overflow: hidden;
+}
+.panelHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 10px 0 12px;
+}
+.tabs {
+  display: flex;
+  gap: 4px;
+}
+.tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 34px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--text-2);
+  font-weight: 600;
+  font-size: 14px;
+}
+.tab:hover {
+  background: var(--surface-2);
+}
+.tabActive {
+  background: var(--surface-3);
+  color: var(--text-1);
+}
+.tabCount {
+  min-width: 20px;
+  height: 20px;
+  padding: 0 5px;
+  border-radius: 6px;
+  background: var(--surface-0);
+  font-size: 11.5px;
+  line-height: 20px;
+  text-align: center;
+}
+.tabCountWarn {
+  background: var(--nv-warning-500);
+  color: var(--nv-ink);
+}
+.panelClose {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--text-2);
+}
+.panelClose:hover {
+  background: var(--surface-3);
+  color: var(--text-1);
+}
+.panelScroll {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 12px;
+}
+
+/* ---------- Dock ---------- */
+.dock {
+  grid-row: 2;
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  gap: 12px;
+  padding: 0 12px;
+  background: var(--surface-1);
+  border-top: 1px solid var(--border);
+}
+.dockLeft {
+  display: flex;
+  min-width: 0;
+}
+.dockCenter {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.dockRight {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  min-width: 0;
+}
+
+/* Botões do dock: retângulos arredondados (cantos do "O" Novera) */
+.dockBtn {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: 48px;
+  min-width: 52px;
+  padding: 0 14px;
+  border-radius: 14px;
+  border: 1px solid var(--border);
+  background: var(--surface-2);
+  color: var(--text-1);
+  font-weight: 600;
+  font-size: 14px;
+  transition:
+    background-color 0.15s var(--ease),
+    border-color 0.15s var(--ease);
+}
+.dockBtn:hover:not(:disabled) {
+  background: var(--surface-3);
+}
+.dockBtn:disabled {
+  opacity: 0.6;
+}
+.dockBtnOff {
+  background: rgb(194 54 61 / 0.18);
+  border-color: rgb(255 122 128 / 0.35);
+  color: var(--danger-text);
+}
+.dockBtnOff:hover:not(:disabled) {
+  background: rgb(194 54 61 / 0.3);
+}
+.dockBtnActive {
+  background: var(--nv-violet-600);
+  border-color: var(--nv-violet-500);
+  color: #fff;
+}
+.dockBtnActive:hover:not(:disabled) {
+  background: var(--nv-violet-500);
+}
+.dockBtnWide {
+  padding: 0 16px 0 14px;
+}
+.dockCaption {
+  white-space: nowrap;
+}
+.dockBadge {
+  position: absolute;
+  top: -6px;
+  right: -6px;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 5px;
+  border-radius: 7px;
+  background: var(--nv-violet-300);
+  color: var(--nv-ink);
+  font-size: 11.5px;
+  font-weight: 750;
+  line-height: 20px;
+  text-align: center;
+}
+.dockBadgeWarn {
+  background: var(--nv-warning-500);
+}
+
+.roomInfo {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  min-width: 0;
+  margin-right: 6px;
+}
+.roomTitle {
+  font-family: var(--font-display);
+  font-weight: 650;
+  font-size: 14px;
+  max-width: 220px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.roomCode {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  border: 0;
+  padding: 0;
+  background: none;
+  color: var(--text-3);
+  font-family: var(--font-display);
+  font-size: 12px;
+  letter-spacing: 0.14em;
+}
+.roomCode:hover {
+  color: var(--accent-text);
+}
+
+/* Invólucro do botão Convidar: some em telas estreitas (lá ele fica no painel Pessoas) */
+.dockInvite {
+  display: contents;
+}
+
+.leave {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 48px;
+  padding: 0 18px;
+  border-radius: 14px;
+  border: 0;
+  background: var(--nv-danger-600);
+  color: #fff;
+  font-weight: 650;
+}
+.leave:hover {
+  background: #a92c33;
+}
+
+@media (max-width: 1100px) {
+  .roomInfo {
+    display: none;
+  }
+}
+
+@media (max-width: 900px) {
+  .dockInvite {
+    display: none;
+  }
+}
+
+@media (max-width: 720px) {
+  .shell {
+    --dock-height: 68px;
+  }
+  .panel {
+    /* Sem a coluna da grade: posicionado na tela toda (com grid-column, ficava espremido na coluna vazia). */
+    grid-area: auto;
+    position: absolute;
+    inset: 8px 8px calc(var(--dock-height) + 8px);
+    width: auto;
+    margin: 0;
+    z-index: 40;
+    box-shadow: var(--shadow-lg);
+  }
+  /* Celular: cada grupo ocupa só o necessário e a aba Novidades fica com o resto */
+  .dock {
+    display: flex;
+    gap: 6px;
+    padding: 0 8px;
+  }
+  .dockLeft {
+    flex: 1 1 auto;
+  }
+  .dockCenter,
+  .dockRight {
+    flex: none;
+    gap: 4px;
+  }
+  .dockCaption,
+  .leave span {
+    display: none;
+  }
+  .inviteCard {
+    left: 12px;
+    right: 12px;
+    bottom: 12px;
+    width: auto;
+  }
+  .dockBtn {
+    min-width: 42px;
+    padding: 0 9px;
+  }
+  .leave {
+    padding: 0 12px;
+  }
+}

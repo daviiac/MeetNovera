@@ -1,0 +1,24 @@
+{
+  "name": "novera-aulas",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Plataforma de aulas ao vivo do ecossistema Novera",
+  "workspaces": [
+    "packages/*",
+    "apps/*"
+  ],
+  "scripts": {
+    "dev": "concurrently -k -n server,web -c magenta,cyan \"npm run dev -w @novera/server\" \"npm run dev -w @novera/web\"",
+    "build": "npm run build -w @novera/web && npm run build -w @novera/server",
+    "typecheck": "npm run typecheck --workspaces --if-present",
+    "test": "npm run test --workspaces --if-present"
+  },
+  "devDependencies": {
+    "concurrently": "^9.1.0",
+    "typescript": "^5.7.2"
+  },
+  "engines": {
+    "node": ">=22"
+  }
+}
