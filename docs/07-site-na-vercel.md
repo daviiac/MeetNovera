@@ -1,15 +1,14 @@
 # 07 · Site na Vercel
 
-Este guia publica as **páginas do site** na Vercel, a partir do repositório no GitHub. As aulas continuam passando pelo **servidor da Oracle** ([guia 06](06-implantacao-oracle.md)): é ele que cria as salas, mantém o quadro e as mãos levantadas e transmite a voz e o vídeo. A Vercel só entrega as páginas.
+A Vercel publica as **páginas do site** a partir do repositório no GitHub. Cada parte da plataforma fica num lugar:
 
 | Parte | Onde fica | Endereço de exemplo |
 |---|---|---|
-| Site (as páginas) | Vercel | `https://meetnovera.vercel.app` |
-| Servidor das aulas | Oracle | `https://aulas.seudominio.com.br` |
+| Site (as páginas) | Vercel | `https://meet-novera.vercel.app` |
+| Salas, agenda, eventos e comunicados | Supabase ([guia 06](06-banco-na-supabase.md)) | painel da Supabase |
+| Servidor das aulas: voz, vídeo, quadro, mãos levantadas e moderação | Oracle ([guia 08](08-servidor-na-oracle.md)) | `https://aulas.seudominio.com.br` |
 
-> **Antes de começar:** o servidor da Oracle precisa estar instalado e respondendo em `https://aulas.seudominio.com.br/api/health`. Sem ele, o site abre, mas não cria salas.
-
-> **Custo:** o plano gratuito da Vercel (Hobby) é, pelas regras da própria Vercel, para uso **pessoal e não comercial**. Para uso da escola, a Vercel pede o plano **Pro**, que é pago por usuário (veja o valor atual em vercel.com/pricing). A instalação na Oracle já entrega o site de graça no endereço do servidor, então a Vercel é opcional.
+> **Custo:** o plano gratuito da Vercel (Hobby) é, pelas regras da própria Vercel, para uso **pessoal e não comercial**. Para uso da escola, a Vercel pede o plano **Pro**, que é pago por usuário (veja o valor atual em vercel.com/pricing).
 
 ---
 
@@ -19,50 +18,49 @@ Este guia publica as **páginas do site** na Vercel, a partir do repositório no
 2. Escolha o repositório **MeetNovera** do GitHub e clique em **Import**.
 3. Na tela de configuração:
    - **Root Directory:** deixe como está (`./`).
-   - **Framework Preset:** *Other*.
-   - **Build, Output e Install:** não mexa. O arquivo `vercel.json` do projeto já diz como compilar.
+   - **Application Preset:** *Other*.
+   - **Build and Output Settings:** não mexa. O arquivo `vercel.json` do projeto já diz como montar o site.
 
-## Passo 2 · Dizer onde está o servidor
+## Passo 2 · Publicar
 
-Ainda na tela de configuração, abra **Environment Variables** e crie:
+Clique em **Deploy**. Em cerca de 1 minuto, o site está no ar.
 
-| Name | Value |
-|---|---|
-| `VITE_SERVER_URL` | `https://aulas.seudominio.com.br` |
+Enquanto o servidor das aulas não estiver ligado (passo 4), as páginas abrem normalmente, e criar ou entrar numa sala mostra "O servidor das aulas ainda não está no ar".
 
-Use o endereço do **servidor da Oracle**, começando com `https://` e sem nada depois do domínio. Sem essa variável, a publicação para com uma mensagem explicando o que falta.
+## Passo 3 · Anotar o endereço do site
 
-Clique em **Deploy**. Em cerca de 1 minuto, a Vercel mostra o endereço do site, por exemplo `https://meetnovera.vercel.app`.
+Abra **Domains** no projeto da Vercel e anote o endereço principal, o que **não** tem `-git-` nem letras sorteadas no nome (por exemplo `https://meet-novera.vercel.app`).
 
-## Passo 3 · Liberar o site no servidor
+O script de instalação do servidor das aulas ([guia 08](08-servidor-na-oracle.md), passo 6) vai pedir esse endereço. Só o site nesse endereço pode usar o servidor.
 
-O servidor só aceita pedidos de sites que ele conhece. No servidor da Oracle, na pasta `~/novera-aulas`:
+## Passo 4 · Ligar o site ao servidor das aulas
 
-```bash
-nano deploy/.env
-```
+Faça este passo quando tiver o endereço do servidor das aulas ([guia 08](08-servidor-na-oracle.md), passo 4). Não é preciso esperar o servidor ficar pronto: basta saber o nome do endereço.
 
-Acrescente uma linha com o endereço que a Vercel mostrou:
+1. No projeto da Vercel, abra **Settings → Environment Variables** e crie:
 
-```
-CORS_ORIGIN=https://meetnovera.vercel.app
-```
+   | Key | Value |
+   |---|---|
+   | `VITE_SERVER_URL` | `https://aulas.seudominio.com.br` |
 
-Se o site tiver mais de um endereço (por exemplo, um domínio próprio na Vercel), separe por vírgula:
+   O valor começa com `https://` e não tem nada depois do domínio.
+2. Clique em **Save**.
+3. Em **Deployments**, abra a publicação mais recente e clique em **⋯ → Redeploy**. O endereço entra no site na hora da publicação.
 
-```
-CORS_ORIGIN=https://meetnovera.vercel.app,https://meet.seudominio.com.br
-```
+### Ainda não tem esse endereço?
 
-Salve (**Ctrl+O**, **Enter**, **Ctrl+X**) e aplique:
+Você não precisa do servidor pronto, só do **nome** do endereço. Escolha um dos dois:
 
-```bash
-sudo docker compose -f deploy/docker-compose.yml up -d
-```
+| Opção | Custo | Como fica o endereço |
+|---|---|---|
+| **Domínio próprio** (recomendado para a escola): registre, por exemplo, `noveraacademy.com.br` no registro.br | taxa anual pequena (confira no registro.br) | `https://aulas.noveraacademy.com.br` |
+| **DuckDNS** (grátis): entre em duckdns.org com a sua conta Google ou GitHub, digite um nome e clique em **add domain** | grátis | `https://novera-aulas.duckdns.org` |
 
-## Passo 4 · Conferir
+O IP da máquina entra depois, no [guia 08](08-servidor-na-oracle.md), passo 4.
 
-1. Abra o endereço da Vercel. As bordas de **Eventos** e **Comunicados** devem aparecer na sala.
+## Passo 5 · Conferir (depois do servidor no ar)
+
+1. Abra o endereço do site. As bordas de **Eventos** e **Comunicados** devem aparecer na sala.
 2. Crie uma sala, entre como professora e abra o link do convite num celular. Os links de convite usam o endereço da Vercel.
 3. Ligue microfone e câmera nos dois aparelhos e confira se um vê e ouve o outro.
 
@@ -71,16 +69,15 @@ sudo docker compose -f deploy/docker-compose.yml up -d
 ## Dia a dia
 
 - **Atualizar o site:** cada envio para o ramo `main` do GitHub publica o site de novo, sozinho.
-- **Atualizar o servidor:** continua manual, como no [guia 06](06-implantacao-oracle.md#atualizar-a-plataforma).
 - **Trocar o endereço do servidor:** mude `VITE_SERVER_URL` em **Settings → Environment Variables** e publique de novo em **Deployments → ⋯ → Redeploy**. O endereço entra no site na hora da publicação.
-- **O endereço do servidor continua abrindo o site.** Os dois endereços funcionam ao mesmo tempo.
+- **Usar um domínio próprio no site** (por exemplo `meet.seudominio.com.br`): configure em **Domains** na Vercel. Depois, no servidor das aulas, acrescente o novo endereço em `CORS_ORIGIN_EXTRA` ([guia 08](08-servidor-na-oracle.md#trocar-o-endereço-do-site)).
 
 ## Se algo der errado
 
 | O que aparece | O que fazer |
 |---|---|
-| A publicação falha com "Falta a variável VITE_SERVER_URL" | Faça o passo 2 e clique em **Redeploy** |
-| A publicação falha com "precisa começar com https://" | Corrija o valor de `VITE_SERVER_URL` (passo 2) |
-| O site abre, mas criar sala mostra "Sem conexão com o servidor" | Confira o passo 3 (o endereço em `CORS_ORIGIN` precisa ser igual ao da barra do navegador) e se `https://aulas.seudominio.com.br/api/health` responde |
-| As bordas de eventos ficam vazias | Mesma causa da linha de cima |
-| Uma prévia da Vercel (endereço com `-git-` no nome) não cria salas | Normal: só os endereços em `CORS_ORIGIN` são liberados. Use o endereço principal |
+| Criar sala mostra "O servidor das aulas ainda não está no ar" | Falta o passo 4, ou o valor de `VITE_SERVER_URL` é o endereço do próprio site. Corrija e clique em **Redeploy** |
+| A publicação falha com "precisa começar com https://" | Corrija o valor de `VITE_SERVER_URL` (passo 4) |
+| O site abre, mas criar sala mostra "Sem conexão com o servidor" | Confira se `https://aulas.seudominio.com.br/api/health` responde e se o endereço na barra do navegador é o mesmo informado na instalação do servidor (`SITE_URL`) |
+| As bordas de eventos ficam vazias | Mesma causa da linha de cima, ou nenhum item ativo na tabela da Supabase ([guia 06](06-banco-na-supabase.md#editar-eventos-e-comunicados)) |
+| Uma prévia da Vercel (endereço com `-git-` no nome) não cria salas | Normal: só o endereço principal é liberado no servidor. Use o endereço principal |

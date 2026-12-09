@@ -1,91 +1,56 @@
 # 03 · Modelo de dados
 
-Fonte da verdade: [`apps/server/prisma/schema.prisma`](../apps/server/prisma/schema.prisma) (PostgreSQL + Prisma).
+Fonte da verdade: [`apps/server/prisma/schema.prisma`](../apps/server/prisma/schema.prisma) (PostgreSQL na Supabase, com Prisma).
 
-## Princípio: o que é persistido e o que vive em memória
+## Princípio: nenhum dado de aluno é gravado
 
-| Vive **em memória** no servidor (`LiveRoom`) | É **persistido** (PostgreSQL) |
+Decisão do cliente (09/12/2026): nada sobre os alunos vai para o banco, para arquivo ou para log, e não há fotos. O banco guarda só o que a professora e a equipe Novera criam.
+
+| Vive **só em memória** no servidor das aulas (`LiveRoom`), durante a aula | É **gravado** no banco (Supabase) |
 |---|---|
-| Quem está conectado agora, estado de mic/câmera | Salas, agendamentos |
-| Fila de mãos (timestamps) | Participações e permissões vigentes por sessão |
-| Traços em andamento no quadro | Auditoria de moderação |
-| Modo do palco (vídeos/quadro) | Feed Novera, transcrições, snapshots do quadro |
+| Quem está na sala (nome e papel), estado de microfone e câmera | Salas (código, título) e agenda, criadas pela professora |
+| Fila de mãos levantadas | Eventos e comunicados da Novera |
+| Permissões: quadro liberado, microfone ou câmera bloqueados | |
+| Traços do quadro e modo do palco (vídeos ou quadro) | |
 
-O estado vivo muda dezenas de vezes por segundo e só faz sentido durante a aula. Gravar cada mudança no banco seria caro e inútil. O que precisa sobreviver é gravado de forma assíncrona: snapshots do quadro, auditoria e fechamento da sessão.
+Quando a sala esvazia, o estado vivo é apagado. Se o servidor reiniciar no meio da aula, todos reconectam e o quadro recomeça em branco.
 
 ## Diagrama
 
 ```mermaid
 erDiagram
-  User ||--o{ Room : "cria"
-  User ||--o{ Schedule : "agenda"
-  User ||--o{ SessionParticipant : "participa"
-
-  Room ||--o{ Schedule : "tem"
-  Room ||--o{ ClassSession : "acontece em"
-  Schedule ||--o{ ClassSession : "realiza"
-
-  ClassSession ||--o{ SessionParticipant : "tem"
-  ClassSession ||--o{ ModerationEvent : "audita"
-  ClassSession ||--o{ Transcript : "transcreve"
-  ClassSession ||--o{ BoardSnapshot : "salva quadro"
-
+  Room ||--o{ Schedule : "agenda"
   Room {
+    string id PK
     string code UK "XXXX-XXXX"
     string title
-    string hostKeyHash "SHA-256"
-    string hostIdentity "anfitrião atual"
-    int maxParticipants "51 (50 alunos + professor)"
+    string hostKeyHash "hash da chave de anfitrião"
+    string hostIdentity "id opaco da professora"
+    int maxParticipants
     bool boardOpenToAllDefault
-    string themeId
+    enum status
   }
   Schedule {
-    datetime startsAt
+    string id PK
+    string roomId FK
+    timestamptz startsAt
     int durationMin
     string timezone
-    datetime canceledAt
+    timestamptz canceledAt
   }
-  ClassSession {
-    enum status "LIVE | ENDED"
-    datetime startedAt
-    datetime endedAt
-    int peakParticipants
-  }
-  SessionParticipant {
-    string identity "id público"
-    string displayName
-    enum role "HOST | PARTICIPANT"
-    enum boardAccess "DEFAULT | GRANTED | REVOKED"
-    bool videoBlocked
-    bool micBlocked
-    datetime joinedAt
-    datetime leftAt
-  }
-  ModerationEvent {
-    string actorIdentity
-    string targetIdentity
-    enum action
-    json payload
-  }
-  NoveraFeedItem {
-    enum kind "EVENT | ANNOUNCEMENT | NEWS"
-    string title
-    string url "http(s)"
-    datetime startsAt
-    datetime endsAt
-    datetime expiresAt
-    int priority
-  }
-  Transcript {
-    string language "pt-BR"
-    string provider "faster-whisper"
-    enum status "PENDING | PROCESSING | READY | FAILED"
-    string storageKey "WebVTT/JSON"
-  }
-  BoardSnapshot {
-    int version
-    int strokeCount
-    json data
+  eventos_e_comunicados {
+    string id PK
+    bool ativo
+    enum tipo "evento, comunicado, novidade"
+    string titulo
+    string resumo
+    string link
+    string arte "arquivo no bucket eventos"
+    timestamptz inicio
+    timestamptz fim
+    timestamptz publicado_em
+    timestamptz expira_em
+    int prioridade
   }
 ```
 
@@ -93,37 +58,32 @@ erDiagram
 
 ### Salas e agendamentos
 - **Room** é o "endereço" da aula: código e link fixos. Pode ser reutilizada, por exemplo pela mesma turma toda semana.
-  - `hostKeyHash` guarda o hash da chave de anfitrião de uso único (fluxo sem login). Com SSO Novera, o anfitrião inicial é `createdById`.
-  - `hostIdentity` é o anfitrião: quem criou a sala, gravado uma única vez. Não existe transferência.
-- **Schedule** é uma aula agendada (`startsAt` + `durationMin` + `timezone`). Ter vários por sala permite turmas recorrentes sem gerar links novos. Cancelar preenche `canceledAt` (exclusão lógica).
-- **ClassSession** é a aula que de fato aconteceu. É a âncora de presença, transcrição e quadro. Liga-se ao `Schedule` quando começou a partir de um agendamento.
+  - `hostKeyHash` guarda só o hash da chave de anfitrião de uso único. A chave fica no navegador de quem criou a sala.
+  - `hostIdentity` é a professora que criou a sala (um id opaco), gravado uma única vez. Não existe transferência.
+- **Schedule** é uma aula agendada (`startsAt` + `durationMin` + `timezone`). Ter vários por sala permite turmas recorrentes sem gerar links novos. Cancelar preenche `canceledAt`.
 
-### Participantes e permissões
-- **SessionParticipant** registra presença (`joinedAt`/`leftAt`) e o **estado de permissão vigente**:
-  - `role`: `HOST` ou `PARTICIPANT` (exatamente um `HOST` ativo por sessão).
-  - `boardAccess`: `DEFAULT` segue `boardOpenToAll` da sala, `GRANTED` libera e `REVOKED` bloqueia. Esse terceiro estado permite "quadro livre para todos, menos fulano". A regra fica em `packages/shared/src/permissions.ts`:
-    ```
-    podeDesenhar = anfitrião
-                 || boardAccess == GRANTED
-                 || (boardOpenToAll && boardAccess != REVOKED)
-    ```
-  - `videoBlocked` e `micBlocked`: câmera e microfone bloqueados pelo anfitrião. O SFU consulta esse estado a cada pedido de transmissão e recusa enquanto durar o bloqueio.
-- **ModerationEvent** é a trilha de auditoria append-only de cada ação do anfitrião: silenciar, bloquear microfone ou câmera, liberar quadro etc. Ela responde a dúvidas como "quem silenciou a turma às 19h12?".
+### Permissões (só em memória)
+Cada participante tem, enquanto está na sala:
+- `role`: anfitrião (quem criou a sala) ou participante.
+- `boardAccess`: `default` segue o "quadro livre para todos" da sala, `granted` libera e `revoked` bloqueia. Esse terceiro estado permite "quadro livre para todos, menos fulano". A regra fica em `packages/shared/src/permissions.ts`:
+  ```
+  podeDesenhar = anfitrião
+               || boardAccess == granted
+               || (boardOpenToAll && boardAccess != revoked)
+  ```
+- `videoBlocked` e `micBlocked`: câmera e microfone bloqueados pelo anfitrião. O SFU consulta esse estado a cada pedido de transmissão e recusa enquanto durar o bloqueio.
 
-### Eventos Novera
-- **NoveraFeedItem** alimenta as bordas e a aba de novidades:
-  - `EVENT` aparece na borda esquerda e na aba, com contagem regressiva até `startsAt` e "AO VIVO" até `endsAt` (padrão de 60 min quando não informado).
-  - `ANNOUNCEMENT` aparece na borda direita.
-  - `NEWS` aparece na seção Novidades da aba.
-  - Um item sai do ar automaticamente quando passa de `expiresAt` ou, se for evento, quando termina. `priority` ordena os destaques.
-  - `externalId` permite sincronizar com o CMS da Novera. O servidor já aceita um feed externo via `NOVERA_FEED_URL` ou um arquivo JSON editável via `NOVERA_FEED_FILE` (opção gratuita enquanto não há API).
+### Eventos e comunicados (`eventos_e_comunicados`)
+A equipe edita a tabela direto no painel da Supabase, por isso ela e as colunas têm nomes em português e valores padrão. No código, o modelo se chama `NoveraFeedItem`. Passo a passo: [06 · Supabase](06-banco-na-supabase.md#editar-eventos-e-comunicados).
+- `tipo = evento` aparece na borda esquerda e na aba, com contagem regressiva até `inicio` e "AO VIVO" até `fim` (60 min quando não informado).
+- `tipo = comunicado` aparece na borda direita.
+- `tipo = novidade` aparece na seção Novidades da aba.
+- Um item sai do ar sozinho quando passa de `expira_em` ou, se for evento, quando termina. `prioridade` ordena os destaques. `ativo` desmarcado esconde sem apagar.
+- `arte` guarda o nome do arquivo no bucket público `eventos` do Storage; o servidor monta o endereço completo.
 
-### Transcrições
-- **Gravação de vídeo está fora do escopo** (decisão do cliente), então não há tabela de gravações.
-- **Transcript** guarda o idioma, o provedor (faster-whisper, auto-hospedado) e o arquivo WebVTT/JSON gerado no disco do servidor. É ligada à `ClassSession`. O status vai de `PENDING` (aula terminou) a `PROCESSING` e `READY`. O áudio usado para transcrever é apagado ao final.
-
-### Quadro
-- **BoardSnapshot** guarda versões periódicas do quadro (lista de traços em coordenadas lógicas 1600×900). Até ~256 KB fica em `data`; acima disso, vai para um arquivo comprimido no disco do servidor (`storageKey`).
+### Proteção
+- Todas as tabelas têm **RLS** ligado e nenhuma política: ficam fechadas para a API pública da Supabase. O servidor das aulas conecta como dono das tabelas e o painel continua editando normalmente.
+- A migração inicial deixa o banco no horário de Brasília, para a equipe digitar datas sem fazer conta de fuso. As colunas são `timestamptz`, então o servidor não depende disso.
 
 ## Formato de um traço (contrato do quadro)
 
@@ -139,5 +99,7 @@ interface Stroke {
 }
 ```
 
-## Fase 2 (fora do escopo desta base, já previsto no desenho)
-Tabelas adicionais quando chat, enquetes, tarefas e breakouts forem implementados: `ChatMessage`, `Poll`/`PollOption`/`PollVote`, `Question`, `Task`/`TaskSubmission`, `BreakoutRound`/`BreakoutGroup`/`BreakoutAssignment`. Todas penduradas em `ClassSession`.
+Os traços existem só na memória do servidor durante a aula.
+
+## Recursos futuros
+Se chat, enquetes ou grupos forem feitos, eles seguem a mesma regra: existem só durante a aula, sem tabelas com dados de alunos. Tarefas com entrega e transcrição ficam de fora, porque gravariam trabalhos e falas dos alunos.

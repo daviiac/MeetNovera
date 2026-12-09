@@ -19,15 +19,17 @@ console.log(
         ? `SFU próprio, portas ${config.media.portBase}–${config.media.portBase + config.media.workers - 1} (UDP/TCP)`
         : 'modo prévia (desligado ou com erro; veja o log acima)'
     }`,
-    `  → banco: ${config.databaseUrl ? 'PostgreSQL' : 'memória (defina DATABASE_URL para persistir)'}`,
+    `  → banco: ${config.databaseUrl ? (config.supabaseUrl ? `Supabase (${config.supabaseUrl})` : 'PostgreSQL') : 'memória (defina DATABASE_URL para persistir)'}`,
     `  → feed Novera: ${
       config.noveraFeedUrl
         ? config.noveraFeedUrl
-        : config.noveraFeedFile
-          ? `arquivo ${config.noveraFeedFile}`
-          : config.isProduction
-            ? 'nenhum (defina NOVERA_FEED_FILE ou NOVERA_FEED_URL)'
-            : 'dados de demonstração'
+        : config.databaseUrl
+          ? 'tabela eventos_e_comunicados do banco'
+          : config.noveraFeedFile
+            ? `arquivo ${config.noveraFeedFile}`
+            : config.isProduction
+              ? 'nenhum (defina DATABASE_URL)'
+              : 'dados de demonstração'
     }`,
     '',
   ].join('\n'),

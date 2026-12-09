@@ -1,8 +1,8 @@
-# Infra de desenvolvimento: PostgreSQL, como no servidor gratuito da Oracle.
+# Infra de desenvolvimento: um PostgreSQL local, no lugar da Supabase.
 # A voz e o vídeo não precisam de nada aqui: o servidor da plataforma já traz o SFU (mediasoup).
 # Uso: docker compose up -d   e então, em apps/server/.env:
 #   DATABASE_URL=postgresql://novera:novera@localhost:5432/novera_aulas
-# Produção (Oracle Always Free): veja deploy/ e docs/06-implantacao-oracle.md.
+# Produção: banco na Supabase (docs/06-banco-na-supabase.md); servidor das aulas em deploy/ (docs/08-servidor-na-oracle.md).
 services:
   postgres:
     image: postgres:16-alpine

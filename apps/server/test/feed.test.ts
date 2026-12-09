@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import Fastify from 'fastify';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { feedImageUrl, feedSchema } from '@novera/shared';
+import { feedImageUrl } from '@novera/shared';
 import { FileFeedProvider, StaticFeedProvider } from '../src/feed/feed-provider';
 import { registerFeedRoutes } from '../src/feed/feed.routes';
 
@@ -55,12 +55,12 @@ describe('feed em arquivo JSON', () => {
     expect(log).toHaveBeenCalledTimes(2);
   });
 
-  it('o arquivo de exemplo do servidor (deploy/) é válido e as artes citadas existem', async () => {
-    const raw = await readFile(new URL('../../../deploy/novera-feed.example.json', import.meta.url), 'utf8');
-    const { items } = feedSchema.parse(JSON.parse(raw));
-    expect(new Set(items.map((i) => i.kind))).toEqual(new Set(['event', 'announcement', 'news']));
-    for (const { image } of items) {
-      if (image) await expect(readFile(new URL(`../../../deploy/feed-imagens-exemplo/${image}`, import.meta.url))).resolves.toBeTruthy();
+  it('as artes dos eventos que a migração cadastra existem para subir no Storage', async () => {
+    const sql = await readFile(new URL('../prisma/migrations/0001_init/migration.sql', import.meta.url), 'utf8');
+    const images = [...sql.matchAll(/'([\w-]+\.png)'/g)].map((m) => m[1]);
+    expect(images).toEqual(['desafio-21-dias.png', 'reserva-antecipada-2027.png', 'english-movie-night.png']);
+    for (const image of images) {
+      await expect(readFile(new URL(`../../../deploy/feed-imagens-exemplo/${image}`, import.meta.url))).resolves.toBeTruthy();
     }
   });
 

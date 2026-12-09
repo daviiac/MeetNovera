@@ -1,7 +1,6 @@
-# Imagens da plataforma para o servidor de produção.
+# Imagem do servidor das aulas: API, canal ao vivo e voz e vídeo (Node.js com mediasoup).
 # Funciona em ARM64 (Oracle Cloud Always Free) e em x86; é construída no próprio servidor.
-#   alvo "server": API HTTP + tempo real + voz e vídeo (Node.js com mediasoup)
-#   alvo "web":    Caddy com HTTPS automático servindo o app React
+# O site é publicado na Vercel (vercel.json) e não entra aqui; o banco fica na Supabase.
 #
 # Base Debian (e não Alpine): o processo de mídia do mediasoup vem pré-compilado para glibc.
 
@@ -18,7 +17,6 @@ RUN npm ci
 COPY packages packages
 COPY apps apps
 RUN npx prisma generate --schema apps/server/prisma/schema.prisma \
-  && npm run build -w @novera/web \
   && npm run build -w @novera/server
 
 FROM node:22-bookworm-slim AS server
@@ -32,8 +30,5 @@ COPY --from=build /app/apps/server/prisma apps/server/prisma
 COPY --from=build /app/apps/server/dist apps/server/dist
 WORKDIR /app/apps/server
 USER node
-# Aplica migrações pendentes do banco e sobe o servidor.
+# Cria ou atualiza as tabelas no banco (Supabase) e sobe o servidor.
 CMD ["sh", "-c", "npx prisma migrate deploy && node dist/index.js"]
-
-FROM caddy:2-alpine AS web
-COPY --from=build /app/apps/web/dist /srv

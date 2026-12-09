@@ -16,8 +16,9 @@ export interface NoveraFeedItem {
   /** Link para o aluno acessar (apenas http/https). */
   url: string;
   /**
-   * Arte do evento: nome de um arquivo de imagem (png, jpg ou webp) guardado na
-   * mesma pasta do feed no servidor. Aparece em miniatura na borda e inteira no cartão.
+   * Arte do evento: endereço https da imagem (Storage da Supabase, montado pelo servidor
+   * a partir do nome do arquivo) ou o nome de um arquivo png, jpg ou webp servido pelo
+   * próprio servidor das aulas. Aparece em miniatura na borda e inteira no cartão.
    */
   image?: string;
   publishedAt: string;
@@ -32,8 +33,16 @@ export interface NoveraFeed {
   generatedAt: string;
 }
 
-/** Endereço público da arte de um item (servida pelo próprio servidor, sem serviço externo). */
+/** Caminho da arte servida pelo próprio servidor das aulas (nome de arquivo da pasta do feed). */
 export const feedImageUrl = (image: string) => `/api/novera/feed/imagens/${encodeURIComponent(image)}`;
+
+/**
+ * Endereço da arte para o navegador: um endereço https é usado como está (Storage da
+ * Supabase); um nome de arquivo vem do servidor das aulas (`serverOrigin`, vazio se for
+ * o mesmo endereço do site).
+ */
+export const feedImageSrc = (image: string, serverOrigin = '') =>
+  image.startsWith('https://') ? image : `${serverOrigin}${feedImageUrl(image)}`;
 
 /** Nome de arquivo aceito como arte: sem pastas, só png, jpg ou webp. */
 export const FEED_IMAGE_NAME = /^[A-Za-z0-9][\w-]*\.(png|jpe?g|webp)$/i;

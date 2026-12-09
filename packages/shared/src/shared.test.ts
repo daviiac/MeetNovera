@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { canDraw, canRemoveStroke, roleOf } from './permissions';
-import { eventPhase, formatCountdown, isFeedItemVisible, sortFeedItems, type NoveraFeedItem } from './feed';
+import { eventPhase, feedImageSrc, formatCountdown, isFeedItemVisible, sortFeedItems, type NoveraFeedItem } from './feed';
 import { generateRoomCode, normalizeRoomCode, ROOM_CODE_PATTERN } from './room-code';
 import { boardExtendSchema, feedItemSchema } from './schemas';
 
@@ -116,13 +116,22 @@ describe('schemas', () => {
     expect(feedItemSchema.safeParse({ ...item, url: 'https://novera.example/a' }).success).toBe(true);
   });
 
-  it('arte do evento: só o nome de um arquivo png, jpg ou webp da pasta do feed', () => {
+  it('arte do evento: nome de arquivo png, jpg ou webp, ou endereço https', () => {
     const item = { id: 'a', kind: 'event', title: 'x', url: 'https://novera.example/a', publishedAt: '2026-12-01T00:00:00Z' };
     expect(feedItemSchema.safeParse({ ...item, image: 'desafio-21-dias.png' }).success).toBe(true);
     expect(feedItemSchema.safeParse({ ...item, image: 'Cartaz_2027.JPG' }).success).toBe(true);
     expect(feedItemSchema.safeParse({ ...item, image: '../segredo.png' }).success).toBe(false);
     expect(feedItemSchema.safeParse({ ...item, image: 'pasta/arte.png' }).success).toBe(false);
     expect(feedItemSchema.safeParse({ ...item, image: 'arte.svg' }).success).toBe(false);
-    expect(feedItemSchema.safeParse({ ...item, image: 'https://outro.site/arte.png' }).success).toBe(false);
+    expect(feedItemSchema.safeParse({ ...item, image: 'https://abc.supabase.co/storage/v1/object/public/eventos/arte.png' }).success).toBe(true);
+    expect(feedItemSchema.safeParse({ ...item, image: 'http://abc.supabase.co/arte.png' }).success).toBe(false);
+    expect(feedItemSchema.safeParse({ ...item, image: 'javascript:alert(1)' }).success).toBe(false);
+  });
+
+  it('endereço da arte no navegador: https como está; nome de arquivo vem do servidor das aulas', () => {
+    const storage = 'https://abc.supabase.co/storage/v1/object/public/eventos/arte.png';
+    expect(feedImageSrc(storage, 'https://aulas.novera.example')).toBe(storage);
+    expect(feedImageSrc('arte 1.png', 'https://aulas.novera.example')).toBe('https://aulas.novera.example/api/novera/feed/imagens/arte%201.png');
+    expect(feedImageSrc('arte.png')).toBe('/api/novera/feed/imagens/arte.png');
   });
 });

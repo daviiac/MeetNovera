@@ -22,6 +22,8 @@ export interface AppConfig {
     workers: number;
   };
   databaseUrl: string | null;
+  /** Projeto Supabase ("https://<ref>.supabase.co"): monta o endereço das artes no Storage. */
+  supabaseUrl: string | null;
   noveraFeedUrl: string | null;
   /** Arquivo JSON editável com eventos e comunicados (alternativa gratuita a um CMS). */
   noveraFeedFile: string | null;
@@ -61,6 +63,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
       workers: Math.max(1, Math.min(Number(env.MEDIA_WORKERS ?? (isProduction ? availableParallelism() : 1)), 4)),
     },
     databaseUrl: env.DATABASE_URL?.trim() || null,
+    supabaseUrl: supabaseProjectUrl(env.SUPABASE_URL, env.DATABASE_URL),
     noveraFeedUrl: env.NOVERA_FEED_URL?.trim() || null,
     noveraFeedFile: env.NOVERA_FEED_FILE?.trim() || null,
     isProduction,
@@ -87,4 +90,32 @@ export function parseCorsOrigins(raw: string | undefined): string[] | false {
     }
     return url.origin;
   });
+}
+
+/**
+ * Endereço do projeto Supabase. Vem de SUPABASE_URL ou é deduzido da connection string
+ * do banco, que já traz o id do projeto:
+ *   pooler:  postgresql://postgres.<id>:senha@aws-0-sa-east-1.pooler.supabase.com:5432/postgres
+ *   direta:  postgresql://postgres:senha@db.<id>.supabase.co:5432/postgres
+ */
+export function supabaseProjectUrl(explicit: string | undefined, databaseUrl: string | undefined): string | null {
+  if (explicit?.trim()) {
+    const url = new URL(explicit.trim());
+    if (url.protocol !== 'https:') throw new Error('SUPABASE_URL precisa começar com https://');
+    return url.origin;
+  }
+  let db: URL;
+  try {
+    db = new URL(databaseUrl?.trim() ?? '');
+  } catch {
+    return null;
+  }
+  const host = db.hostname.toLowerCase();
+  const user = decodeURIComponent(db.username).toLowerCase();
+  const ref = host.endsWith('.pooler.supabase.com')
+    ? user.split('.')[1]
+    : host.startsWith('db.') && host.endsWith('.supabase.co')
+      ? host.slice(3, -'.supabase.co'.length)
+      : undefined;
+  return ref && /^[a-z0-9]+$/.test(ref) ? `https://${ref}.supabase.co` : null;
 }

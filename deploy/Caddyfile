@@ -1,8 +1,9 @@
-# Um único domínio para tudo, com HTTPS automático e gratuito (Let's Encrypt).
+# HTTPS automático e gratuito (Let's Encrypt) para o servidor das aulas.
+# Caddy não grava registro de acessos (nenhum IP de aluno fica guardado).
 {$DOMAIN} {
 	encode zstd gzip
 
-	# API e canal de tempo real (inclui a sinalização da voz e do vídeo).
+	# API e canal ao vivo (inclui a sinalização da voz e do vídeo).
 	# O áudio e o vídeo em si vão direto às portas 7882–7883, fora do Caddy.
 	handle /api/* {
 		reverse_proxy 127.0.0.1:4000
@@ -11,11 +12,8 @@
 		reverse_proxy 127.0.0.1:4000
 	}
 
-	# App web: arquivos com hash ficam em cache longo; as demais rotas abrem o index.html
+	# O site fica na Vercel: quem abrir este endereço no navegador vai para lá.
 	handle {
-		root * /srv
-		header /assets/* Cache-Control "public, max-age=31536000, immutable"
-		try_files {path} /index.html
-		file_server
+		redir {$SITE_URL}{uri} 302
 	}
 }

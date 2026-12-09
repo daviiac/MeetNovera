@@ -35,10 +35,26 @@ export function getClientId(): string {
   return id;
 }
 
+/**
+ * Nome digitado na entrada da sala. Nenhum dado de aluno é gravado: o nome fica só
+ * enquanto a aba estiver aberta (para voltar à sala sem digitar de novo) e some ao fechá-la.
+ */
 export const displayName = {
-  get: () => read<string>(local, 'nv.name', ''),
-  set: (name: string) => write(local, 'nv.name', name),
+  get: () => {
+    forgetSavedName();
+    return read<string>(session, 'nv.name', '');
+  },
+  set: (name: string) => write(session, 'nv.name', name),
 };
+
+/** Versões anteriores guardavam o nome no navegador de forma permanente: apaga. */
+function forgetSavedName() {
+  try {
+    local().removeItem('nv.name');
+  } catch {
+    /* armazenamento indisponível */
+  }
+}
 
 export const hostKeys = {
   get: (code: string) => read<Record<string, string>>(local, 'nv.hostKeys', {})[code],

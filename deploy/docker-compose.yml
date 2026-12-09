@@ -1,19 +1,23 @@
-# Servidor de produção: Oracle Cloud Always Free (2 núcleos ARM, 12 GB), turmas de até 50 alunos.
-# Instalação: sudo bash deploy/install.sh <domínio>   (guia: docs/06-implantacao-oracle.md)
-# Variáveis: deploy/.env, gerado pelo install.sh com segredos aleatórios.
+# Servidor das aulas: Oracle Cloud Always Free (2 núcleos ARM, 12 GB), turmas de até 50 alunos.
+# Cuida só da voz, do vídeo e do canal ao vivo (quadro, mãos levantadas e moderação).
+# O site fica na Vercel e o banco (salas, agenda, eventos e comunicados) na Supabase.
+# Nenhum dado de aluno é gravado: nomes e presença existem só na memória, durante a aula.
+#
+# Instalação: sudo bash deploy/install.sh <domínio do servidor>   (guia: docs/08-servidor-na-oracle.md)
+# Variáveis: deploy/.env, criado pelo install.sh.
 #
 # Tudo usa a rede do próprio servidor (network_mode: host): a voz e o vídeo precisam das
-# portas de mídia sem intermediários, e os serviços conversam por 127.0.0.1. Para fora, o
-# firewall só abre 80/443 (Caddy) e 7882–7883 TCP/UDP (voz e vídeo, servidos pelo app).
-# Nenhum serviço externo: a voz e o vídeo passam pelo SFU próprio (mediasoup) dentro do app.
+# portas de mídia sem intermediários. Para fora, o firewall só abre 80/443 (Caddy) e
+# 7882–7883 TCP/UDP (voz e vídeo, servidos pelo app).
 name: novera-aulas
 
 services:
-  web:
-    build: { context: .., target: web }
+  caddy:
+    image: caddy:2-alpine
     network_mode: host
     environment:
       DOMAIN: ${DOMAIN:?defina DOMAIN em deploy/.env}
+      SITE_URL: ${SITE_URL:?defina SITE_URL em deploy/.env}
     volumes:
       - ./Caddyfile:/etc/caddy/Caddyfile:ro
       - caddy_data:/data # certificados HTTPS
@@ -29,7 +33,11 @@ services:
       HOST: 127.0.0.1
       API_PORT: "4000"
       SESSION_SECRET: ${SESSION_SECRET:?}
-      DATABASE_URL: postgresql://novera:${POSTGRES_PASSWORD:?}@127.0.0.1:5432/novera_aulas
+      # Banco na Supabase (connection string do Session pooler). As tabelas são criadas sozinhas.
+      DATABASE_URL: ${DATABASE_URL:?defina DATABASE_URL em deploy/.env}
+      SUPABASE_URL: ${SUPABASE_URL:-}
+      # Só o site na Vercel (e outros endereços em CORS_ORIGIN_EXTRA) pode usar este servidor.
+      CORS_ORIGIN: ${SITE_URL:?},${CORS_ORIGIN_EXTRA:-}
       # Voz e vídeo: o IP público anunciado aos navegadores é o do domínio (registro A).
       # Para fixar outro IP, defina MEDIA_ANNOUNCED_IP em deploy/.env.
       PUBLIC_HOST: ${DOMAIN}
@@ -37,32 +45,8 @@ services:
       MEDIA_PORT: "7882" # e 7883: um processo de mídia por núcleo
       MEDIA_WORKERS: "2"
       MAX_PARTICIPANTS: "51" # 50 alunos + professor
-      NOVERA_FEED_FILE: /data/feed/novera-feed.json
-      # Site publicado em outro endereço (Vercel): defina CORS_ORIGIN em deploy/.env.
-      CORS_ORIGIN: ${CORS_ORIGIN:-}
-    volumes:
-      # Pasta (e não o arquivo): editores que salvam criando um arquivo novo continuam funcionando.
-      - ./feed:/data/feed:ro
-    depends_on:
-      postgres: { condition: service_healthy }
-    restart: unless-stopped
-
-  postgres:
-    image: postgres:16-alpine
-    environment:
-      POSTGRES_USER: novera
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?}
-      POSTGRES_DB: novera_aulas
-    ports: ["127.0.0.1:5432:5432"] # só acessível de dentro do servidor
-    volumes: [pgdata:/var/lib/postgresql/data]
-    healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U novera -d novera_aulas"]
-      interval: 5s
-      timeout: 3s
-      retries: 20
     restart: unless-stopped
 
 volumes:
-  pgdata:
   caddy_data:
   caddy_config:

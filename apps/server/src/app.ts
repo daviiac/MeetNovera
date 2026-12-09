@@ -23,25 +23,35 @@ export interface AppOverrides {
 }
 
 export async function buildApp(config: AppConfig, overrides: AppOverrides = {}) {
-  const app = Fastify({ logger: { level: config.isProduction ? 'info' : 'warn' }, bodyLimit: 32 * 1024 });
+  const app = Fastify({
+    logger: {
+      level: config.isProduction ? 'info' : 'warn',
+      // Nenhum dado de aluno é gravado: o log dos pedidos guarda só método e caminho,
+      // sem endereço IP nem cabeçalhos.
+      serializers: { req: (req: { method?: string; url?: string }) => ({ method: req.method, url: req.url }) },
+    },
+    bodyLimit: 32 * 1024,
+  });
   const log = (message: string, error?: unknown) => app.log.error({ err: error }, message);
 
   // Site em outro endereço (Vercel): libera só os endereços em CORS_ORIGIN; a checagem
   // do navegador fica guardada por 10 minutos para não repetir a cada pedido.
   if (config.corsOrigin) await app.register(cors, { origin: config.corsOrigin, maxAge: 600 });
 
-  const repo: RoomRepository =
-    overrides.repo ??
-    (config.databaseUrl
-      ? new (await import('./rooms/prisma-room-repository')).PrismaRoomRepository()
-      : new InMemoryRoomRepository());
+  // Banco (Supabase): salas, agenda e eventos/comunicados. Sem DATABASE_URL, tudo em memória.
+  const database =
+    config.databaseUrl && !(overrides.repo && overrides.feed)
+      ? (await import('./database')).connectDatabase(config.supabaseUrl, log)
+      : null;
+  const repo: RoomRepository = overrides.repo ?? database?.rooms ?? new InMemoryRoomRepository();
   // Regra de publicação consultada pelo SFU a cada transmissão (registry é criado logo abaixo).
   const policy: PublishPolicy = (code, identity, source) => {
     const live = registry.get(code);
     return !!live && live.canPublish(identity, source);
   };
   const media: MediaGateway = overrides.media ?? (await createMedia(config, policy, log));
-  const feed: FeedProvider = overrides.feed ?? createFeedProvider(config, log);
+  const feed: FeedProvider =
+    overrides.feed ?? (config.noveraFeedUrl ? undefined : database?.feed) ?? createFeedProvider(config, log);
   const tokens = createSessionTokens(config.sessionSecret);
 
   // Só WebSocket: dispensa sessão "sticky" de long-polling atrás do balanceador.
@@ -84,6 +94,7 @@ export async function buildApp(config: AppConfig, overrides: AppOverrides = {}) 
     io.disconnectSockets(true);
     io.engine.close();
     await media.close();
+    await database?.close();
   });
 
   return { app, io, registry, media };
@@ -118,13 +129,16 @@ async function resolveAnnouncedAddress(config: AppConfig): Promise<string> {
   throw new Error('Defina PUBLIC_HOST (o domínio do site) ou MEDIA_ANNOUNCED_IP (o IP público do servidor).');
 }
 
-/** API do CMS Novera > arquivo JSON editável > (dev) demonstração. Produção nunca mostra dados fictícios. */
 /** Pasta das artes: a mesma do arquivo do feed; em desenvolvimento, as artes de exemplo do deploy/. */
 function feedImagesDir(config: AppConfig): string | null {
   if (config.noveraFeedFile) return dirname(config.noveraFeedFile);
   return config.isProduction ? null : fileURLToPath(new URL('../../../deploy/feed-imagens-exemplo/', import.meta.url));
 }
 
+/**
+ * Sem banco: API do CMS Novera > arquivo JSON > (dev) demonstração. Com banco, a tabela
+ * da Supabase é a fonte (acima). Produção nunca mostra dados fictícios.
+ */
 function createFeedProvider(config: AppConfig, log: (message: string, error?: unknown) => void): FeedProvider {
   if (config.noveraFeedUrl) return new HttpFeedProvider(config.noveraFeedUrl, log);
   if (config.noveraFeedFile) return new FileFeedProvider(config.noveraFeedFile, log);

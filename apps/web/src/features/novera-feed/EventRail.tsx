@@ -1,9 +1,9 @@
 import { useState } from 'react';
 import { createPortal } from 'react-dom';
 import { CalendarDays, ChevronLeft, ChevronRight, ExternalLink, Megaphone } from 'lucide-react';
-import { eventPhase, feedImageUrl, formatCountdown, type NoveraFeedItem } from '@novera/shared';
+import { eventPhase, feedImageSrc, formatCountdown, type NoveraFeedItem } from '@novera/shared';
 import { cx } from '../../lib/cx';
-import { serverUrl } from '../../lib/server-url';
+import { SERVER_ORIGIN } from '../../lib/server-url';
 import { dateParts, formatDateTime, formatRelative } from '../../lib/format';
 import { preference } from '../../lib/local-store';
 import { useNow } from '../../lib/useNow';
@@ -105,7 +105,7 @@ function RailTileContent({ item, unseen }: { item: NoveraFeedItem; unseen: boole
     return (
       <>
         <span className={s.tileArt}>
-          <img src={serverUrl(feedImageUrl(item.image))} alt="" loading="lazy" draggable={false} />
+          <img src={feedImageSrc(item.image, SERVER_ORIGIN)} alt="" loading="lazy" draggable={false} />
           {date && <span className={s.tileDate}>{date}</span>}
         </span>
         {live ? <span className={s.liveDot} aria-hidden /> : unseen && <span className={s.newDot} aria-hidden />}
@@ -140,7 +140,7 @@ function Flyout({ item, rect, side }: Hovered & { side: 'left' | 'right' }) {
 
   return (
     <div className={cx('theme-dark', s.flyout)} style={{ top, left, width: FLYOUT_WIDTH }} role="tooltip">
-      {item.image && <img className={s.flyoutImage} src={serverUrl(feedImageUrl(item.image))} alt="" />}
+      {item.image && <img className={s.flyoutImage} src={feedImageSrc(item.image, SERVER_ORIGIN)} alt="" />}
       <span className={cx('label-wide', s.flyoutKind)}>{item.kind === 'event' ? 'Evento Novera' : 'Comunicado'}</span>
       <strong className={s.flyoutTitle}>{item.title}</strong>
       {item.summary && <p className={s.flyoutSummary}>{item.summary}</p>}

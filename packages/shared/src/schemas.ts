@@ -90,13 +90,28 @@ const httpUrl = z
   .max(2048)
   .refine((u) => /^https?:\/\//i.test(u), 'apenas links http(s)');
 
+function isHttpsUrl(value: string): boolean {
+  try {
+    return new URL(value).protocol === 'https:';
+  } catch {
+    return false;
+  }
+}
+
 export const feedItemSchema = z.object({
   id: z.string().min(1).max(64),
   kind: z.enum(['event', 'announcement', 'news']),
   title: z.string().trim().min(1).max(120),
   summary: z.string().trim().max(280).optional(),
   url: httpUrl,
-  image: z.string().max(100).regex(FEED_IMAGE_NAME, 'arte: só o nome do arquivo (png, jpg ou webp)').optional(),
+  image: z
+    .string()
+    .max(500)
+    .refine(
+      (v) => FEED_IMAGE_NAME.test(v) || isHttpsUrl(v),
+      'arte: nome do arquivo (png, jpg ou webp) ou endereço https da imagem',
+    )
+    .optional(),
   publishedAt: isoDateTime,
   startsAt: isoDateTime.optional(),
   endsAt: isoDateTime.optional(),

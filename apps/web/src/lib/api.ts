@@ -32,6 +32,11 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
     throw new ApiRequestError(0, 'INTERNAL', 'Sem conexão com o servidor. Verifique sua internet.');
   }
   const body = await res.json().catch(() => null);
+  // Resposta sem JSON = o endereço não é o servidor das aulas (por exemplo, VITE_SERVER_URL
+  // provisório apontando para o próprio site enquanto o servidor não está no ar).
+  if (res.ok && body === null) {
+    throw new ApiRequestError(0, 'INTERNAL', 'O servidor das aulas ainda não está no ar. Tente mais tarde.');
+  }
   if (!res.ok) {
     const err = body as ApiError | null;
     throw new ApiRequestError(res.status, err?.error ?? 'INTERNAL', err?.message ?? 'Algo deu errado. Tente novamente.');

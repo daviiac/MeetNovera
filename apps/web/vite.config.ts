@@ -22,16 +22,17 @@ export default defineConfig(({ command, mode }) => {
 });
 
 /**
- * O endereço do servidor entra no site na compilação. Na Vercel o site fica longe do servidor
- * das aulas: sem esse endereço, a publicação para e o log explica o que falta.
+ * O endereço do servidor entra no site na compilação. Na Vercel, sem esse endereço, o site
+ * publica do mesmo jeito e as salas avisam que o servidor das aulas ainda não está no ar;
+ * o log da publicação explica como ligar. Um endereço inválido ainda para a publicação.
  */
 function checkServerUrl(raw: string | undefined) {
   const origin = serverOrigin(raw);
   if (origin) console.log(`Servidor das aulas: ${origin}`);
   else if (process.env.VERCEL) {
-    throw new Error(
-      'Falta a variável VITE_SERVER_URL. Na Vercel, abra o projeto > Settings > Environment Variables, ' +
-        'crie VITE_SERVER_URL com o endereço do servidor das aulas (por exemplo https://aulas.seudominio.com.br) e publique de novo.',
+    console.warn(
+      'Aviso: VITE_SERVER_URL não foi definida. O site vai ao ar, mas as salas só funcionam depois que você ' +
+        'criar VITE_SERVER_URL em Settings > Environment Variables (por exemplo https://aulas.seudominio.com.br) e clicar em Redeploy.',
     );
   }
 }

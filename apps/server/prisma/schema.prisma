@@ -1,10 +1,13 @@
-// Modelo de dados da plataforma de aulas Novera.
+// Modelo de dados da plataforma de aulas Novera (banco na Supabase).
 // Documentação: docs/03-modelo-de-dados.md
 //
-// Estado VIVO da sala (quem está conectado, mãos, traços em andamento) fica em
-// memória no nó realtime; aqui ficam o que precisa sobreviver à sessão:
-// salas, agendamentos, histórico de participação, permissões, auditoria de
-// moderação, feed Novera, gravações, transcrições e snapshots do quadro.
+// Regra do cliente: NENHUM dado de aluno é gravado. Nomes, presença, mãos levantadas,
+// permissões e o quadro existem só na memória do servidor das aulas, enquanto a aula
+// acontece. Aqui ficam apenas as salas e a agenda (criadas pela professora) e os
+// eventos e comunicados da Novera.
+//
+// Horários em timestamptz: a migração inicial deixa o banco no horário de Brasília,
+// para a equipe digitar datas no painel da Supabase sem fazer conta de fuso.
 
 generator client {
   provider = "prisma-client-js"
@@ -15,47 +18,29 @@ datasource db {
   url      = env("DATABASE_URL")
 }
 
-/// Espelho mínimo da conta Novera. A fonte da verdade é o SSO do ecossistema.
-model User {
-  id          String   @id @default(cuid())
-  externalId  String   @unique /// id no SSO Novera
-  displayName String   @db.VarChar(80)
-  email       String?  @unique
-  createdAt   DateTime @default(now())
-
-  roomsCreated   Room[]               @relation("RoomCreator")
-  schedules      Schedule[]
-  participations SessionParticipant[]
-}
-
 enum RoomStatus {
   OPEN
   ARCHIVED
 }
 
-/// Espaço persistente com código e link fixos. Pode receber várias aulas (sessões).
+/// Espaço persistente com código e link fixos. Pode receber várias aulas.
 model Room {
   id                    String     @id @default(cuid())
   code                  String     @unique @db.VarChar(9) /// "XXXX-XXXX"
   title                 String     @db.VarChar(80)
-  createdById           String?
-  createdBy             User?      @relation("RoomCreator", fields: [createdById], references: [id])
-  /// SHA-256 da chave de anfitrião (fluxo convidado). Nunca guardamos a chave.
+  /// SHA-256 da chave de anfitrião (guardada só no navegador de quem criou). Nunca guardamos a chave.
   hostKeyHash           String     @db.Char(64)
-  /// Identidade do anfitrião ATUAL. Muda na transferência; createdById não muda.
+  /// Identidade da professora que criou a sala (id opaco; não muda, não há transferência).
   hostIdentity          String?    @db.VarChar(64)
   maxParticipants       Int        @default(51) // 50 alunos + professor
   boardOpenToAllDefault Boolean    @default(false)
   /// Fundo temático escolhido pelo anfitrião (id do registro de temas).
   themeId               String?    @db.VarChar(40)
   status                RoomStatus @default(OPEN)
-  createdAt             DateTime   @default(now())
-  updatedAt             DateTime   @updatedAt
+  createdAt             DateTime   @default(now()) @db.Timestamptz(3)
+  updatedAt             DateTime   @updatedAt @db.Timestamptz(3)
 
   schedules Schedule[]
-  sessions  ClassSession[]
-
-  @@index([createdById])
 }
 
 /// Aula planejada para data/horário específicos.
@@ -63,173 +48,44 @@ model Schedule {
   id          String    @id @default(cuid())
   roomId      String
   room        Room      @relation(fields: [roomId], references: [id], onDelete: Cascade)
-  startsAt    DateTime
+  startsAt    DateTime  @db.Timestamptz(3)
   durationMin Int       @default(60)
   timezone    String    @default("America/Sao_Paulo") @db.VarChar(64)
   title       String?   @db.VarChar(80)
-  createdById String?
-  createdBy   User?     @relation(fields: [createdById], references: [id])
-  canceledAt  DateTime?
-  createdAt   DateTime  @default(now())
-
-  sessions ClassSession[]
+  canceledAt  DateTime? @db.Timestamptz(3)
+  createdAt   DateTime  @default(now()) @db.Timestamptz(3)
 
   @@index([roomId, startsAt])
   @@index([startsAt])
 }
 
-enum SessionStatus {
-  LIVE
-  ENDED
-}
-
-/// Ocorrência real de uma aula (do primeiro participante até a sala esvaziar).
-model ClassSession {
-  id               String        @id @default(cuid())
-  roomId           String
-  room             Room          @relation(fields: [roomId], references: [id], onDelete: Cascade)
-  scheduleId       String?
-  schedule         Schedule?     @relation(fields: [scheduleId], references: [id])
-  status           SessionStatus @default(LIVE)
-  startedAt        DateTime      @default(now())
-  endedAt          DateTime?
-  peakParticipants Int           @default(0)
-
-  participants     SessionParticipant[]
-  moderationEvents ModerationEvent[]
-  transcripts      Transcript[]
-  boardSnapshots   BoardSnapshot[]
-
-  @@index([roomId, startedAt])
-}
-
-enum ParticipantRole {
-  HOST
-  PARTICIPANT
-}
-
-enum BoardAccess {
-  DEFAULT /// segue a regra da sala ("quadro livre para todos")
-  GRANTED /// liberado individualmente
-  REVOKED /// bloqueado individualmente
-}
-
-/// Participação + permissões vigentes de cada pessoa em uma sessão.
-model SessionParticipant {
-  id           String          @id @default(cuid())
-  sessionId    String
-  session      ClassSession    @relation(fields: [sessionId], references: [id], onDelete: Cascade)
-  /// Id público na sala (estável entre reconexões; HMAC do cliente ou id Novera).
-  identity     String          @db.VarChar(64)
-  userId       String?
-  user         User?           @relation(fields: [userId], references: [id])
-  displayName  String          @db.VarChar(40)
-  role         ParticipantRole @default(PARTICIPANT)
-  boardAccess  BoardAccess     @default(DEFAULT)
-  videoBlocked Boolean         @default(false)
-  micBlocked   Boolean         @default(false)
-  joinedAt     DateTime        @default(now())
-  leftAt       DateTime?
-
-  @@unique([sessionId, identity])
-  @@index([userId])
-}
-
-enum ModerationAction {
-  MUTE
-  MUTE_ALL
-  VIDEO_BLOCK
-  VIDEO_UNBLOCK
-  VIDEO_BLOCK_ALL
-  VIDEO_UNBLOCK_ALL
-  MIC_BLOCK
-  MIC_UNBLOCK
-  MIC_BLOCK_ALL
-  MIC_UNBLOCK_ALL
-  BOARD_GRANT
-  BOARD_REVOKE
-  BOARD_OPEN_ALL
-  BOARD_CLOSE_ALL
-  BOARD_CLEAR
-  HAND_CALL
-  HAND_DISMISS
-  HAND_LOWER_ALL
-  STAGE_CHANGE
-}
-
-/// Trilha de auditoria de toda ação do anfitrião (append-only).
-model ModerationEvent {
-  id             String           @id @default(cuid())
-  sessionId      String
-  session        ClassSession     @relation(fields: [sessionId], references: [id], onDelete: Cascade)
-  actorIdentity  String           @db.VarChar(64)
-  targetIdentity String?          @db.VarChar(64)
-  action         ModerationAction
-  payload        Json?
-  createdAt      DateTime         @default(now())
-
-  @@index([sessionId, createdAt])
-}
-
+/// Tipos de aviso, com os nomes que a equipe vê no painel da Supabase.
 enum FeedKind {
-  EVENT /// borda esquerda + aba com contagem regressiva
-  ANNOUNCEMENT /// borda direita
-  NEWS /// aba "Novidades"
+  EVENT        @map("evento") /// borda esquerda + aba com contagem regressiva
+  ANNOUNCEMENT @map("comunicado") /// borda direita
+  NEWS         @map("novidade") /// aba "Novidades"
+
+  @@map("tipo_de_aviso")
 }
 
-/// Eventos e comunicados Novera exibidos nas bordas e na aba de novidades.
+/// Eventos e comunicados das bordas. A equipe edita direto no painel da Supabase
+/// (Table Editor), por isso a tabela e as colunas têm nomes em português e valores padrão.
 model NoveraFeedItem {
-  id          String    @id @default(cuid())
-  externalId  String?   @unique /// id no CMS Novera, quando sincronizado
-  kind        FeedKind
-  title       String    @db.VarChar(120)
-  summary     String?   @db.VarChar(280)
-  url         String    @db.VarChar(2048) /// apenas http(s), validado na entrada
-  startsAt    DateTime?
-  endsAt      DateTime?
-  publishedAt DateTime  @default(now())
-  expiresAt   DateTime?
-  priority    Int       @default(0)
-  active      Boolean   @default(true)
-  createdAt   DateTime  @default(now())
-  updatedAt   DateTime  @updatedAt
+  id          String    @id @default(dbgenerated("(gen_random_uuid())::text"))
+  active      Boolean   @default(true) @map("ativo")
+  kind        FeedKind  @map("tipo")
+  title       String    @map("titulo") @db.VarChar(120)
+  summary     String?   @map("resumo") @db.VarChar(280)
+  /// Só https; linhas inválidas ficam de fora e aparecem no log do servidor.
+  url         String    @map("link") @db.VarChar(2048)
+  /// Nome do arquivo no bucket público "eventos" do Storage (ou um endereço https).
+  image       String?   @map("arte") @db.VarChar(300)
+  startsAt    DateTime? @map("inicio") @db.Timestamptz(3)
+  endsAt      DateTime? @map("fim") @db.Timestamptz(3)
+  publishedAt DateTime  @default(now()) @map("publicado_em") @db.Timestamptz(3)
+  expiresAt   DateTime? @map("expira_em") @db.Timestamptz(3)
+  priority    Int       @default(0) @map("prioridade")
 
-  @@index([active, kind, publishedAt])
-  @@index([startsAt])
-}
-
-/// Gravação de vídeo está fora do escopo (decisão do cliente). A transcrição é feita
-/// depois da aula a partir do áudio captado pelo agente, que é apagado ao final.
-enum TranscriptStatus {
-  PENDING
-  PROCESSING
-  READY
-  FAILED
-}
-
-model Transcript {
-  id         String           @id @default(cuid())
-  sessionId  String
-  session    ClassSession     @relation(fields: [sessionId], references: [id], onDelete: Cascade)
-  language   String           @default("pt-BR") @db.VarChar(10)
-  provider   String           @db.VarChar(40) /// ex.: "faster-whisper" (auto-hospedado)
-  status     TranscriptStatus @default(PENDING)
-  storageKey String? /// arquivo WebVTT/JSON gerado (disco local do servidor)
-  createdAt  DateTime         @default(now())
-
-  @@index([sessionId])
-}
-
-/// Snapshot periódico do quadro (retomada após reinício e anexo à aula).
-model BoardSnapshot {
-  id          String       @id @default(cuid())
-  sessionId   String
-  session     ClassSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
-  version     Int
-  strokeCount Int
-  data        Json? /// inline quando pequeno
-  storageKey  String? /// arquivo JSON comprimido no disco do servidor quando grande
-  createdAt   DateTime     @default(now())
-
-  @@index([sessionId, version])
+  @@index([active, publishedAt])
+  @@map("eventos_e_comunicados")
 }
