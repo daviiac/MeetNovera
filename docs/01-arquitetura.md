@@ -149,6 +149,9 @@ Filtros pagos (como o Krisp) ficam de fora.
 - O anfitrião escolhe o tema entre os sugeridos para a data ou qualquer outro. A escolha é difundida como `room.themeId`.
 - "Interativo" significa uma camada leve de partículas (canvas) **apenas no fundo e nas margens**, nunca sobre vídeo ou quadro. Ela é desativada com `prefers-reduced-motion` e em dispositivos fracos.
 
+### Salas sem o servidor das aulas
+Criar, agendar e abrir uma sala vão primeiro ao servidor das aulas. Se ele não responder (por exemplo, o site na Vercel antes da Oracle estar no ar), o site faz o mesmo direto na Supabase, com a chave publicável, pelas funções `criar_sala` e `ver_sala` (migração `0003_site_cria_salas`). A chave de anfitrião é sorteada no navegador e só o hash dela vai para o banco, como no servidor. Entrar na aula continua exigindo o servidor das aulas, porque voz, vídeo e quadro vivem nele; sem ele, a antessala avisa que o servidor não está no ar. O cliente da Supabase só é baixado quando o servidor não responde.
+
 ### Eventos e comunicados Novera
 **No site (Vercel):** quando `NEXT_PUBLIC_SUPABASE_URL` e `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` estão definidas, o navegador lê a tabela `eventos_e_comunicados` direto da Supabase (`@supabase/supabase-js`, sem login e sem guardar sessão), a cada 2 minutos. Assim as bordas funcionam mesmo sem o servidor das aulas. A chave publicável só lê as linhas ativas dessa tabela (permissão `SELECT` e política de RLS da migração `0002_site_le_eventos`); salas e agenda continuam fechadas. Se a Supabase falhar, o site pede ao servidor das aulas.
 
@@ -167,7 +170,7 @@ flowchart LR
   C --> A[app Node.js :4000<br/>com SFU mediasoup]
   U <-- "voz e vídeo UDP/TCP 7882–7883" --> A
   A -- "Session pooler (TLS)" --> P[(Supabase PostgreSQL)]
-  U -- "eventos e comunicados (chave publicável, só leitura)" --> P
+  U -- "eventos e comunicados (só leitura) e criar sala (chave publicável)" --> P
   U -- "artes dos eventos" --> S[Supabase Storage]
 ```
 

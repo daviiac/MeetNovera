@@ -25,9 +25,9 @@ A Vercel publica as **páginas do site** a partir do repositório no GitHub. Cad
 
 Clique em **Deploy**. Em cerca de 1 minuto, o site está no ar.
 
-Enquanto o servidor das aulas não estiver ligado (passo 4), as páginas abrem normalmente, e criar ou entrar numa sala mostra "O servidor das aulas ainda não está no ar".
+Crie também as variáveis `NEXT_PUBLIC_SUPABASE_URL` e `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` ([guia 06](06-banco-na-supabase.md), passo 5). Com elas, o site cria e agenda salas e mostra os eventos direto da Supabase.
 
-Para os eventos e comunicados virem da Supabase, crie também as variáveis `NEXT_PUBLIC_SUPABASE_URL` e `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` ([guia 06](06-banco-na-supabase.md), passo 5).
+Enquanto o servidor das aulas não estiver ligado (passo 4), criar e abrir uma sala funciona, mas o botão **Entrar na aula** avisa que o servidor das aulas não está no ar. Voz, vídeo e quadro dependem dele.
 
 ## Passo 3 · Anotar o endereço do site
 
@@ -78,7 +78,9 @@ O IP da máquina entra depois, no [guia 08](08-servidor-na-oracle.md), passo 4.
 
 | O que aparece | O que fazer |
 |---|---|
-| Criar sala mostra "O servidor das aulas ainda não está no ar" | Falta o passo 4, ou o valor de `VITE_SERVER_URL` é o endereço do próprio site. Corrija e clique em **Redeploy** |
+| Criar sala mostra "O servidor das aulas ainda não está no ar" | Faltam as variáveis da Supabase ([guia 06](06-banco-na-supabase.md), passo 5). Crie e clique em **Redeploy** |
+| Criar sala mostra "O banco das salas ainda não está pronto" | Faltam as tabelas na Supabase: rode `npm run supabase:tabelas` ([guia 06](06-banco-na-supabase.md), passo 4) |
+| **Entrar na aula** avisa que o servidor das aulas não está no ar | Falta o passo 4, ou o valor de `VITE_SERVER_URL` é o endereço do próprio site. Corrija e clique em **Redeploy** |
 | A publicação falha com "precisa começar com https://" | Corrija o valor de `VITE_SERVER_URL` (passo 4) |
 | O site abre, mas criar sala mostra "Sem conexão com o servidor" | Confira se `https://aulas.seudominio.com.br/api/health` responde e se o endereço na barra do navegador é o mesmo informado na instalação do servidor (`SITE_URL`) |
 | As bordas de eventos ficam vazias | Confira as variáveis `NEXT_PUBLIC_SUPABASE_URL` e `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` e se as tabelas já foram criadas ([guia 06](06-banco-na-supabase.md), passos 4 e 5), ou se há item ativo na tabela |

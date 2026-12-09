@@ -41,8 +41,8 @@ function checkServerUrl(raw: string | undefined) {
   if (origin) console.log(`Servidor das aulas: ${origin}`);
   else if (process.env.VERCEL) {
     console.warn(
-      'Aviso: VITE_SERVER_URL não foi definida. O site vai ao ar, mas as salas só funcionam depois que você ' +
-        'criar VITE_SERVER_URL em Settings > Environment Variables (por exemplo https://aulas.seudominio.com.br) e clicar em Redeploy.',
+      'Aviso: VITE_SERVER_URL não foi definida. O site vai ao ar e cria salas pela Supabase, mas a aula ao vivo só ' +
+        'funciona depois que você criar VITE_SERVER_URL em Settings > Environment Variables (por exemplo https://aulas.seudominio.com.br) e clicar em Redeploy.',
     );
   }
 }

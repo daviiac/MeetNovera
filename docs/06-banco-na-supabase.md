@@ -63,14 +63,19 @@ Em **Table Editor** aparecem:
 | Tabela | O que guarda | Quem lê |
 |---|---|---|
 | `eventos_e_comunicados` | Eventos e comunicados das bordas. **É a única que a equipe edita.** | O site (só as linhas ativas) e o servidor das aulas |
-| `Room` e `Schedule` | Salas e aulas agendadas pelas professoras (código, título e horário) | Só o servidor das aulas |
+| `Room` e `Schedule` | Salas e aulas agendadas pelas professoras (código, título e horário) | O servidor das aulas. O site só cria e consulta salas pelas funções `criar_sala` e `ver_sala` |
 | `_prisma_migrations` | Controle interno das versões do banco | Só o servidor das aulas |
 
-O **RLS** fica ligado em todas. A chave publicável do site (passo 5) só consegue **ler** as linhas ativas de `eventos_e_comunicados`: não grava, não apaga e não enxerga salas nem agenda.
+O **RLS** fica ligado em todas. A chave publicável do site (passo 5) consegue só duas coisas:
+
+- **ler** as linhas ativas de `eventos_e_comunicados`;
+- **criar uma sala nova e ver os dados públicos de uma sala** (código, título e horário), pelas funções `criar_sala` e `ver_sala` (em **Database → Functions**). Ela não apaga nem muda salas e nunca vê a chave da professora. Para evitar abuso, no máximo 30 salas podem ser criadas por minuto.
+
+Assim, criar e agendar salas funciona no site mesmo antes do servidor das aulas estar no ar. A aula ao vivo (voz, vídeo e quadro) começa quando o servidor estiver ligado.
 
 ## Passo 5 · Ligar o site à Supabase
 
-O site busca os eventos e comunicados direto na Supabase, sem login. Ele usa duas informações:
+O site busca os eventos e comunicados e cria as salas direto na Supabase, sem login. Ele usa duas informações:
 
 1. Abra **Project Settings → API Keys**.
 2. Copie a **Publishable key** (começa com `sb_publishable_`). **Nunca use a Secret key** (`sb_secret_`): ela dá acesso total ao banco. Se ela for colocada no site por engano, a publicação para com um aviso.

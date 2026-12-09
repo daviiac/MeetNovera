@@ -6,7 +6,7 @@ import { Avatar, Logo } from '../../components/Brand';
 import { Button } from '../../components/Button';
 import { Switch } from '../../components/Switch';
 import type { MediaPrefs } from '../../features/classroom/ClassroomShell';
-import { ApiRequestError, api } from '../../lib/api';
+import { ApiRequestError, ServerOfflineError, api } from '../../lib/api';
 import { cx } from '../../lib/cx';
 import { formatDateTime } from '../../lib/format';
 import { displayName, getClientId, hostKeys, preference } from '../../lib/local-store';
@@ -137,7 +137,13 @@ export function Lobby({ code, onJoined }: LobbyProps) {
       preview.stream?.getTracks().forEach((t) => t.stop());
       onJoined(result, { mic, cam, noiseSuppression });
     } catch (err) {
-      setJoinError(err instanceof Error ? err.message : 'Não foi possível entrar na sala.');
+      setJoinError(
+        err instanceof ServerOfflineError && err.reason === 'fora-do-ar'
+          ? 'A sala está criada, mas a aula ao vivo ainda não pode começar: o servidor das aulas não está no ar.'
+          : err instanceof Error
+            ? err.message
+            : 'Não foi possível entrar na sala.',
+      );
       setJoining(false);
     }
   }
