@@ -42,19 +42,43 @@ No painel da Supabase, clique em **New project**:
    - Não use a **Direct connection**: ela não funciona a partir da Oracle.
    - Não use a **Transaction pooler** (porta 6543).
 3. Copie o texto. Ele começa com `postgresql://postgres.` e termina em `pooler.supabase.com:5432/postgres`.
-4. Troque `[YOUR-PASSWORD]` pela senha do passo 1.
+4. Para o passo 4 pode deixar `[YOUR-PASSWORD]` como está: o comando pede a senha separado. Para o servidor das aulas ([guia 08](08-servidor-na-oracle.md)), troque `[YOUR-PASSWORD]` pela senha do passo 1.
 
 Guarde esse texto: ele é pedido no passo 4 e no script de instalação do servidor ([guia 08](08-servidor-na-oracle.md), passo 6). **Não mande para ninguém e não coloque no GitHub:** quem tiver esse texto entra no banco.
 
 ## Passo 4 · Criar as tabelas
 
-Dá para criar agora, do seu computador, sem esperar o servidor das aulas. Na pasta do projeto, rode:
+Dá para criar agora, sem esperar o servidor das aulas. Escolha um dos dois jeitos.
+
+### Jeito mais fácil: SQL Editor (sem senha e sem terminal)
+
+1. No VS Code (ou no Bloco de Notas), abra o arquivo `deploy/supabase-tabelas.sql` do projeto. Aperte **Ctrl+A** e depois **Ctrl+C**.
+2. No painel da Supabase, abra **SQL Editor** no menu da esquerda e clique em **New query** (ou no **+**).
+3. Cole com **Ctrl+V** e clique em **Run** (ou aperte **Ctrl+Enter**).
+4. Se a Supabase perguntar sobre uma operação destrutiva ou sobre RLS, confirme: o arquivo só tira permissões da chave publicável e já liga o RLS em todas as tabelas.
+5. Deve aparecer **Success. No rows returned**. Em **Table Editor** já aparecem as tabelas e os três eventos.
+
+O arquivo roda tudo de uma vez: se der erro, nada fica pela metade. Se já tiver rodado antes, ele avisa e não muda nada. Ele também grava o histórico do Prisma, para o servidor das aulas não tentar criar tudo de novo quando ligar. Esse arquivo serve só para criar as tabelas pela primeira vez. As mudanças que vierem depois entram sozinhas quando o servidor das aulas liga, ou pelo terminal (abaixo).
+
+### Pelo terminal
+
+Na pasta do projeto, rode:
 
 ```powershell
 npm run supabase:tabelas
 ```
 
-Cole a connection string do passo 3 (com o botão direito do mouse) e aperte Enter. Ela não aparece na tela e não fica gravada em nenhum arquivo. O comando cria as tabelas e já cadastra os três eventos da Novera. Pode rodar de novo quando quiser: o que já existe fica como está.
+1. Cole a connection string do passo 3 (botão direito do mouse ou Ctrl+V) e aperte Enter. Pode colar do jeito que o painel mostra, ainda com `[YOUR-PASSWORD]`.
+2. Quando aparecer **Senha do banco:**, digite a senha do passo 1 e aperte Enter.
+
+Nada do que você cola ou digita aparece na tela, e nada fica gravado em arquivo. Por isso, **não digite a senha direto no PowerShell** fora do comando: ela ficaria no histórico do terminal. O comando mostra o endereço com a senha escondida, cria as tabelas e já cadastra os três eventos da Novera. Pode rodar de novo quando quiser: o que já existe fica como está.
+
+| O comando diz | O que fazer |
+|---|---|
+| "Nada chegou" | A colagem não funcionou. Cole com o botão direito do mouse e aperte Enter |
+| "não é a connection string" | Você colou só a senha. Cole primeiro o endereço inteiro (começa com `postgresql://`); a senha é pedida depois |
+| "conexão direta" ou "Transaction pooler" | Volte ao passo 3 e copie a do **Session pooler** |
+| "As tabelas não foram criadas" ou "Can't reach database server" | Quase sempre é senha errada. Se esqueceu, crie outra em **Connect → Reset database password** (ou **Database → Settings → Database access → Password access**). Depois de 2 senhas erradas seguidas, a Supabase bloqueia o seu IP por uns 30 minutos: desbloqueie em **Database → Settings → Banned IPs → Unban IP** ou espere, e rode de novo |
 
 Se preferir esperar, o servidor das aulas faz o mesmo sozinho na primeira vez que liga ([guia 08](08-servidor-na-oracle.md)).
 

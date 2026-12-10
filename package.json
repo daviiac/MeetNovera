@@ -13,7 +13,8 @@
     "build": "npm run build -w @novera/web && npm run build -w @novera/server",
     "typecheck": "npm run typecheck --workspaces --if-present",
     "test": "npm run test --workspaces --if-present",
-    "supabase:tabelas": "npm run db:deploy:supabase -w @novera/server"
+    "supabase:tabelas": "npm run db:deploy:supabase -w @novera/server",
+    "supabase:sql": "npm run db:sql:supabase -w @novera/server"
   },
   "devDependencies": {
     "concurrently": "^9.1.0",

@@ -13,7 +13,8 @@
     "db:generate": "prisma generate",
     "db:migrate": "prisma migrate dev",
     "db:validate": "prisma validate",
-    "db:deploy:supabase": "node scripts/criar-tabelas-supabase.mjs"
+    "db:deploy:supabase": "node scripts/criar-tabelas-supabase.mjs",
+    "db:sql:supabase": "node scripts/gerar-sql-supabase.mjs"
   },
   "dependencies": {
     "@fastify/cors": "^10.0.1",
